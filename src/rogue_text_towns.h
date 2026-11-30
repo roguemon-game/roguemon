@@ -2018,7 +2018,7 @@ TEXT_BANK(sFolkGiftAfter,
 
 // ---------------------------------------------------------------------------
 // The specialty counter's clerk, by shop (RSHOP_COUNT: the Hardcore berry
-// stall)
+// stall; RSHOP_COUNT + 1: the vitamin counter in a 0 EV run)
 
 TEXT_BANK(sShopBattle,
     "Welcome! X items for battle, the tough TRAINER's way!",
@@ -2074,16 +2074,22 @@ TEXT_BANK(sShopBerries,
     "Fresh BERRIES from round {TOWN}! Your POK@MON knows just when to eat them. Smarter than me.",
     "BERRIES picked this morning! Well, yesterday. Still good!",
 );
+TEXT_BANK(sShopCaps,
+    "I'm the ENERGY GURU of {TOWN}! No vitamins in a run like yours. A BOTTLE CAP, though...",
+    "Vitamins won't help your POK@MON now. A BOTTLE CAP polishes one stat to its best!",
+    "PP UPS and BOTTLE CAPS! The secret of every strong POK@MON in {TOWN}!",
+);
 TEXT_BANK(sShopMint,
     "MINTS from the hills round {TOWN}! One sniff, and a POK@MON's nature changes.",
     "A MINT for every nature! The more BADGES you carry, the more I'll show you.",
     "MINTS, CAPSULES, PATCHES... Little things that make a POK@MON more itself.",
 );
-static const struct RogueTextBank *const sShopBanks[RSHOP_COUNT + 1] =
+static const struct RogueTextBank *const sShopBanks[RSHOP_COUNT + 2] =
 {
     [RSHOP_BATTLE] = &sShopBattle, [RSHOP_VITAMIN] = &sShopVitamin, [RSHOP_STONE] = &sShopStone, [RSHOP_BALL] = &sShopBall,
     [RSHOP_TM] = &sShopTm, [RSHOP_SEA] = &sShopSea, [RSHOP_HELD] = &sShopHeld, [RSHOP_HERB] = &sShopHerb,
     [RSHOP_TYPE] = &sShopType, [RSHOP_MINT] = &sShopMint, [RSHOP_COUNT] = &sShopBerries,
+    [RSHOP_COUNT + 1] = &sShopCaps,
 };
 
 // ---------------------------------------------------------------------------
@@ -3377,13 +3383,14 @@ void RogueText_FolkGift(struct RogueTextCtx *c, u8 voice, bool8 after, u16 item,
     c->facts = NULL;
 }
 
-// The specialty counter's greeting (RSHOP_COUNT: the Hardcore berry stall).
+// The specialty counter's greeting (RSHOP_COUNT: the Hardcore berry stall,
+// RSHOP_COUNT + 1: the 0 EV vitamin counter).
 void RogueText_ShopGreeting(struct RogueTextCtx *c, u8 shop, char *out, u32 size)
 {
     struct TownWho w;
     c->town = c->place;
     TownWhoOf(c, NULL, RVOICE_ANY, &w);
-    if (shop > RSHOP_COUNT || sShopBanks[shop] == NULL || !TownSayPick(c, sShopBanks[shop], &w, 0, TOWN_LOCAL, out, size))
+    if (shop > RSHOP_COUNT + 1 || sShopBanks[shop] == NULL || !TownSayPick(c, sShopBanks[shop], &w, 0, TOWN_LOCAL, out, size))
         RogueText_Say(out, size, "Welcome!", c);
 }
 

@@ -3469,6 +3469,9 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, enum Item item, u8 partyIndex, 
 
     // Determine the EV cap to use
     u32 maxAllowedEVs = !B_EV_ITEMS_CAP ? MAX_TOTAL_EVS : GetCurrentEVCap();
+    // roguemon: no vitamin works under the 0 EV rule ("It won't have any effect").
+    if (Rogue_RuleOn(RULE_NO_EVS))
+        maxAllowedEVs = 0;
 
     // Get item hold effect
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);

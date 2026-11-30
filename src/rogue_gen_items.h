@@ -603,10 +603,25 @@ static s32 CatalogueIndex(u16 item)
     return -1;
 }
 
+// The six vitamins that give EVs: none in a 0 EV run (ROGUE_ITEMS_NO_EVS).
+static bool8 IsEvVitamin(u16 item)
+{
+    return item == ITEM_HP_UP || item == ITEM_PROTEIN || item == ITEM_IRON
+        || item == ITEM_CALCIUM || item == ITEM_ZINC || item == ITEM_CARBOS;
+}
+
+// An entry the run's rules leave out of the ledger.
+static bool8 RuledOut(const struct ItemLedger *l, u32 e)
+{
+    if (sItemCatalogue[e].role == RIR_BATTLE && (l->flags & ROGUE_ITEMS_HARDCORE))
+        return TRUE;
+    return (l->flags & ROGUE_ITEMS_NO_EVS) && IsEvVitamin(sItemCatalogue[e].item);
+}
+
 static bool8 Eligible(const struct ItemLedger *l, u32 e, u32 stage)
 {
     const struct RogueItemDef *d = &sItemCatalogue[e];
-    if (d->role == RIR_BATTLE && (l->flags & ROGUE_ITEMS_HARDCORE))
+    if (RuledOut(l, e))
         return FALSE;
     return d->from <= stage && stage <= d->until && LedgerCount(l, e) < d->cap;
 }
@@ -679,7 +694,7 @@ static s32 DrawList(const struct ItemLedger *l, const u16 *list, u32 n, u32 stag
     {
         s32 e = CatalogueIndex(list[i]);
         if (e >= 0 && sItemCatalogue[e].from <= stage && LedgerCount(l, e) < sItemCatalogue[e].cap
-         && !(sItemCatalogue[e].role == RIR_BATTLE && (l->flags & ROGUE_ITEMS_HARDCORE)))
+         && !RuledOut(l, e))
             ok[count++] = e;
     }
     if (count == 0)
@@ -1078,7 +1093,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
     }
     // Route features' rewards (src/rogue_gen_features.h), after everything
     // else so they move nothing: the BERRY MASTER's berries, the glassblower's
-    // flute, the Seashore House's SODA POP, the family's MACHO BRACE, the
+    // flute, the Seashore House's SODA POP, the family's BOTTLE CAP, the
     // gauntlet's NUGGET, the fishing guru's LURE BALLS.
     for (i = 1; i < RFEAT_COUNT; i++)
     {
@@ -1281,6 +1296,9 @@ static const struct ShopDef sShopFixed[][12] =
                         { ITEM_PREMIER_BALL, 0 } },
     [RSHOP_SEA]     = { { ITEM_FRESH_WATER, 0 }, { ITEM_SODA_POP, 0 }, { ITEM_LEMONADE, 0 }, { ITEM_NET_BALL, 0 },
                         { ITEM_DIVE_BALL, 0 }, { ITEM_MOOMOO_MILK, 3 }, { ITEM_SUPER_REPEL, 2 } },
+    // The vitamin counter in a 0 EV run, where vitamins do nothing: PP UP,
+    // and BOTTLE CAPS from the 4th badge.
+    [RSHOP_COUNT + 1] = { { ITEM_PP_UP, 0 }, { ITEM_BOTTLE_CAP, 4 } },
     // The battle counter under the Hardcore rules, where X items do nothing:
     // berries a Pokemon eats in battle by itself.
     [RSHOP_COUNT]   = { { ITEM_ORAN_BERRY, 0 }, { ITEM_CHERI_BERRY, 0 }, { ITEM_CHESTO_BERRY, 0 }, { ITEM_PECHA_BERRY, 0 },
@@ -1391,6 +1409,8 @@ u32 RogueGen_SpecialtyStock(const struct RogueRegion *r, u8 place, u8 badges, u1
         return 0;
     if (shop == RSHOP_BATTLE && (flags & ROGUE_ITEMS_HARDCORE))
         shop = RSHOP_COUNT;
+    if (shop == RSHOP_VITAMIN && (flags & ROGUE_ITEMS_NO_EVS))
+        shop = RSHOP_COUNT + 1;
     if (shop == RSHOP_TM || shop == RSHOP_HELD || shop == RSHOP_TYPE)
     {
         u32 role = shop == RSHOP_TM ? RIR_TM : shop == RSHOP_HELD ? RIR_HELD : RIR_TYPE;

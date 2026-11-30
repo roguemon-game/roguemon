@@ -397,7 +397,8 @@ u16 RogueGen_FeatureItem(const struct RogueRegion *r, u8 feature, u8 *qty)
         *qty = 6;
         return ITEM_SODA_POP;
     case RFEAT_FAMILY:
-        return ITEM_MACHO_BRACE;
+        // A BOTTLE CAP, not the MACHO BRACE, which halves Speed.
+        return ITEM_BOTTLE_CAP;
     case RFEAT_GAUNTLET:
         return ITEM_NUGGET;
     case RFEAT_GURU:

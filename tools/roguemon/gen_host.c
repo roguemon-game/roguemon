@@ -28,6 +28,14 @@ u8 RogueGen_DungeonVisit(void)
 }
 
 // Every item the run hands out (src/rogue_gen_items.h), for item_tally.py.
+// The run's item rules for the ledger and the counters (ROGUE_ITEMS_*):
+// ROGUE_ITEM_FLAGS=2 dumps a 0 EV run's items (item_tally).
+static u8 HostItemFlags(void)
+{
+    const char *v = getenv("ROGUE_ITEM_FLAGS");
+    return v ? (u8)strtoul(v, NULL, 0) : 0;
+}
+
 static void ItemSink(u32 source, u32 index, u16 item, u8 qty, u32 stage, u32 taste)
 {
     fprintf(sItemOut, "item src=%u index=%u item=%u qty=%u stage=%u taste=%d role=%u\n", source, index, item, qty, stage,
@@ -420,7 +428,7 @@ int main(int argc, char **argv)
             int b, n;
             for (b = 0; b <= 8; b++)
             {
-                n = RogueGen_SpecialtyStock(&sRegion, i, b, stock, 16, 0);
+                n = RogueGen_SpecialtyStock(&sRegion, i, b, stock, 16, HostItemFlags());
                 fprintf(f, "  shop kind=%d badges=%d items=", RogueGen_SpecialtyShop(&sRegion, i), b);
                 for (j = 0; j < n; j++)
                     fprintf(f, "%s%d", j ? "," : "", stock[j]);
@@ -615,7 +623,7 @@ int main(int argc, char **argv)
         // Items: every draw of the ledger, folk gift towns and gym TMs by type.
         int t;
         sItemOut = f;
-        RogueGen_TallyItems(&sRegion, 0, ItemSink);
+        RogueGen_TallyItems(&sRegion, HostItemFlags(), ItemSink);
         for (i = 0; i < sRegion.nTowns; i++)
             if (RogueGen_HasFolkGift(&sRegion, i))
                 fprintf(f, "folk town=%d\n", i);

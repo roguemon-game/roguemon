@@ -654,18 +654,25 @@ class GameData:
                 return plain[idx * 12:(idx + 1) * 12]
             s0, s1 = sub(0), sub(1)
             w = struct.unpack('<6H', s1)
+            ivw = struct.unpack_from('<I', sub(3), 4)[0]
+            stats = struct.unpack_from('<5H', raw, o['monMaxHp'] + 2)
             mons.append({
                 'slot': slot,
                 'pid': pers,
                 'species': struct.unpack_from('<H', s0, 0)[0] & 0x7FF,
                 'item': struct.unpack_from('<H', s0, 2)[0] & 0x3FF,
                 'moves': [w[0] & 0x7FF, w[1] & 0x7FF, w[2] & 0x7FF, w[3] & 0x7FF],
-                'pp': list(s1[8:12]),
+                'pp': [b & 0x7F for b in s1[8:12]],   # bit 7 is a Hyper Training flag
                 'name': decode_text(raw[o['boxNick']:o['boxNick'] + 10]),
                 'level': raw[o['monLevel']],
                 'exp': struct.unpack_from('<I', s0, 4)[0] & 0x1FFFFF,
                 'hp': struct.unpack_from('<H', raw, o['monHp'])[0],
                 'maxhp': struct.unpack_from('<H', raw, o['monMaxHp'])[0],
+                # HP, Atk, Def, Speed, SpAtk, SpDef (the MON_DATA order).
+                'evs': list(sub(2)[0:6]),
+                'ivs': [(ivw >> (5 * i)) & 31 for i in range(6)],
+                'hyper': [(w[3] >> 14) & 1, (w[3] >> 15) & 1] + [b >> 7 for b in s1[8:12]],
+                'stats': list(stats),   # Atk, Def, Speed, SpAtk, SpDef
             })
         return mons
 

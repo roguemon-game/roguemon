@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.7-beta
+Version 1.2.8-beta
 
 ## What Roguémon is
 
@@ -88,9 +88,9 @@ After NEW RUN, the RULES screen asks **HOW DO YOU WANT TO PLAY?** It opens on yo
 | ONE LIFE | Anything | Rest until a Center or Revive | In Marts | Run over |
 | HARDCORE | First encounter per area | Gone | None | Run over |
 
-HARDCORE adds a level cap, no items against trainers and SET style (see "Hardcore rules"). It shows as "??? Beat the CHAMPION" until you have won once.
+HARDCORE adds a level cap, no items against trainers, SET style and no EVs (see "Hardcore rules"). It shows as "??? Beat the CHAMPION" until you have won once.
 
-Below the presets are the seven rules themselves. Press left or right (or A) on one to change it, and the preset turns into **CUSTOM**. Press START to play your pick, or A on a preset to play it. The rules hold for the whole run, and the run summary names them.
+Below the presets are the eight rules themselves. Press left or right (or A) on one to change it, and the preset turns into **CUSTOM**. Press START to play your pick, or A on a preset to play it. The rules hold for the whole run, and the run summary names them.
 
 - **Back to a Center:** the first three times your whole party faints, Prof. Birch finds you and brings you to the last Pokémon Center you used, with your team healed. He tells you how many rescues are left. The fourth time, the run is over.
 - **The DAILY REGION** always plays NUZLOCKE, so everyone plays the same challenge. RUN 0 has rules of its own.
@@ -225,11 +225,14 @@ Battles use pokeemerald-expansion's modern rules and moves, including the Fairy 
 
 ### Hardcore rules
 
-Once you become Champion, you can pick **HARDCORE** on the RULES screen. Its three extra rules can also be picked one by one as CUSTOM.
+Once you become Champion, you can pick **HARDCORE** on the RULES screen. Its four extra rules can also be picked one by one as CUSTOM.
 
 - **Level cap:** no Pokémon can gain EXP or use a Rare Candy past the next gym leader's ace level. After eight badges, the cap follows each Elite Four member's ace and then the Champion's.
 - **No items in battle.** You can still throw Poké Balls in wild battles.
 - **SET battle style** only.
+- **No EVs.** Pokémon gain no EVs from battles, and vitamins do nothing. A run saved before v1.2.8 keeps gaining EVs until it ends.
+- **Bottle Caps instead of vitamins.** Vitamins are never found. The vitamin counter sells PP Ups, and from the fourth badge Bottle Caps (10,000 each).
+- **The Elite Four** have IVs of 28 on every Pokémon and a good nature on their ace. The Champion's whole team has good natures.
 - Marts sell battle berries instead of X items.
 
 ## Items, shops and healing
@@ -243,6 +246,7 @@ Most things work as in Emerald. These are the differences that may surprise you:
 - **The Game Corner.** Each region has one Game Corner, in a gym city you reach mid-run; its town sign says "Home of the GAME CORNER!", and the gym leader whose badge opens the way tells you where it is and gives you a COIN CASE. Inside are Emerald's own slot machines and roulette tables, and the clerk sells coins for money (50 for 1,000). The prize desk trades coins for two or three TMs and two held items (100 to 400 coins) and three of the region's Pokémon, a little under the level cap (300 coins, 600 from the fourth badge, 1,000 from the seventh; each sold once a run). If a Pokémon in your party needs an evolution item you don't have (a King's Rock, a Leader's Crest, a Linking Cord...), the desk sells one of those too. The prizes change each run and with each badge.
 - **Mega Evolution.** The fifth gym leader gives you the MEGA RING and a Mega Stone for a Pokémon in your team that can Mega Evolve (its whole evolution line counts; if several fit, you pick). From then on the Game Corner's prize desk also offers Mega Stones (600 coins each) for Pokémon you have, at most three stones in a run.
 - **Gym leaders** give a TM of their type with the badge.
+- **Bottle Caps.** Use one on a Pokémon and pick one of its six stats: that stat's IV counts as 31 from then on, at any level. The family of trainers on a route (when the region has them) gives one after you beat all four.
 - **Held items are rare.** A run hands out at most one of each held item. Rare Candies start after the second badge, and Full Restores after the seventh.
 - **Hidden items** lie on every route, at dead ends, on beaches and in caves. Use the DOWSING MACHINE your rival gives you.
 - **Healing:** POKéMON CENTERS heal for free as usual. Rest houses on some routes heal too. Campers in deep dungeons and on Victory Road heal your team once.

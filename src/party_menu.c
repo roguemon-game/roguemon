@@ -2800,6 +2800,7 @@ void DisplayPartyMenuStdMessage(u32 stringId)
             break;
         case PARTY_MSG_RESTORE_WHICH_MOVE:
         case PARTY_MSG_BOOST_PP_WHICH_MOVE:
+        case PARTY_MSG_TRAIN_WHICH_STAT:
             *windowPtr = AddWindow(&sWhichMoveMsgWindowTemplate);
             break;
         case PARTY_MSG_ALREADY_HOLDING_ONE:
@@ -5524,6 +5525,95 @@ void ItemUseCB_PPUp(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_HandleWhichMoveInput;
 }
 
+// roguemon: the BOTTLE CAP. Pick a Pokemon, then one of its six
+// stats: that IV counts as 31 from now on (Hyper Training), at any level.
+// A stat already trained, or already 31, is greyed out and refused. The list
+// is the action menu's window, six rows tall: no buffer of its own.
+static const u8 *const sBottleCapStatNames[NUM_STATS] = {
+    COMPOUND_STRING("HP"), COMPOUND_STRING("ATTACK"), COMPOUND_STRING("DEFENSE"),
+    COMPOUND_STRING("SPEED"), COMPOUND_STRING("SP. ATK"), COMPOUND_STRING("SP. DEF"),
+};
+static const u8 sBottleCapDimColors[3] = { TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY, TEXT_COLOR_WHITE };
+
+static bool32 BottleCapStatDone(struct Pokemon *mon, u32 stat)
+{
+    return GetMonData(mon, MON_DATA_HYPER_TRAINED_HP + stat) || GetMonData(mon, MON_DATA_HP_IV + stat) >= MAX_PER_STAT_IVS;
+}
+
+static void ShowBottleCapStatWindow(struct Pokemon *mon)
+{
+    struct WindowTemplate window;
+    u32 i;
+    u8 windowId;
+
+    SetWindowTemplateFields(&window, 2, 19, 19 - NUM_STATS * 2, 10, NUM_STATS * 2, 14, 0x2E9);
+    windowId = sPartyMenuInternal->windowId[0] = AddWindow(&window);
+    DrawStdFrameWithCustomTileAndPalette(windowId, FALSE, 0x4F, 13);
+    for (i = 0; i < NUM_STATS; i++)
+    {
+        if (BottleCapStatDone(mon, i))
+            AddTextPrinterParameterized4(windowId, FONT_NORMAL, 8, i * 16 + 1, 0, 0, sBottleCapDimColors, TEXT_SKIP_DRAW, sBottleCapStatNames[i]);
+        else
+            AddTextPrinterParameterized(windowId, FONT_NORMAL, sBottleCapStatNames[i], 8, i * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    InitMenuInUpperLeftCornerNormal(windowId, NUM_STATS, 0);
+    ScheduleBgCopyTilemapToVram(2);
+}
+
+static void Task_HandleBottleCapStatInput(u8 taskId)
+{
+    struct Pokemon *party = NULL;
+    s8 partySlot = 0;
+    struct Pokemon *mon;
+    s8 input = Menu_ProcessInput();
+    bool32 trained = TRUE;
+
+    if (input == MENU_NOTHING_CHOSEN)
+        return;
+    if (input == MENU_B_PRESSED)
+    {
+        PlaySE(SE_SELECT);
+        PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+        ReturnToUseOnWhichMon(taskId);
+        return;
+    }
+    GetPartyAndSlotFromPartyMenuId(gPartyMenu.slotId, &party, &partySlot);
+    mon = &party[partySlot];
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    if (BottleCapStatDone(mon, input))
+    {
+        gPartyMenuUseExitCallback = FALSE;
+        PlaySE(SE_SELECT);
+        DisplayPartyMenuMessage(gText_WontHaveEffect, TRUE);
+    }
+    else
+    {
+        gPartyMenuUseExitCallback = TRUE;
+        PlaySE(SE_USE_ITEM);
+        RemoveBagItem(gSpecialVar_ItemId, 1);
+        SetMonData(mon, MON_DATA_HYPER_TRAINED_HP + input, &trained);
+        CalculateMonStats(mon);
+        GetMonNickname(mon, gStringVar1);
+        StringCopy(gStringVar2, sBottleCapStatNames[input]);
+        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}'s {STR_VAR_2} was trained\nto its very best!{PAUSE_UNTIL_PRESS}"));
+        DisplayPartyMenuMessage(gStringVar4, TRUE);
+    }
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_ClosePartyMenuAfterText;
+}
+
+void ItemUseCB_BottleCap(u8 taskId, TaskFunc task)
+{
+    struct Pokemon *party = NULL;
+    s8 partySlot = 0;
+    GetPartyAndSlotFromPartyMenuId(gPartyMenu.slotId, &party, &partySlot);
+    PlaySE(SE_SELECT);
+    DisplayPartyMenuStdMessage(PARTY_MSG_TRAIN_WHICH_STAT);
+    ShowBottleCapStatWindow(&party[partySlot]);
+    gTasks[taskId].func = Task_HandleBottleCapStatInput;
+}
+
 enum Move ItemIdToBattleMoveId(enum Item item)
 {
     return (GetItemPocket(item) == POCKET_TM_HM) ? GetItemTMHMMoveId(item) : MOVE_NONE;
@@ -5922,10 +6012,38 @@ void ItemUseCB_RareCandy(u8 taskId, TaskFunc task)
     }
 }
 
+// roguemon: the lowest level over the Pokemon's own at which it evolves by
+// level-up (its other conditions as they are now), or 0.
+static u32 GetCapCandyEvolutionLevel(struct Pokemon *mon)
+{
+    const struct Evolution *evolutions = GetSpeciesEvolutions(GetMonData(mon, MON_DATA_SPECIES));
+    u32 level = GetMonData(mon, MON_DATA_LEVEL);
+    u32 evoLevel = 0;
+    u32 i;
+
+    if (evolutions == NULL || GetItemHoldEffect(GetMonData(mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_PREVENT_EVOLVE)
+        return 0;
+    for (i = 0; evolutions[i].method != EVOLUTIONS_END; i++)
+    {
+        bool32 canStopEvo = TRUE;
+
+        if (evolutions[i].method != EVO_LEVEL || evolutions[i].param <= level
+         || SanitizeSpeciesId(evolutions[i].targetSpecies) == SPECIES_NONE)
+            continue;
+        if (evoLevel != 0 && evolutions[i].param >= evoLevel)
+            continue;
+        if (DoesMonMeetAdditionalConditions(mon, evolutions[i].params, NULL, PARTY_SIZE, &canStopEvo, CHECK_EVO))
+            evoLevel = evolutions[i].param;
+    }
+    return evoLevel;
+}
+
 // roguemon: the CAP CANDY. Levels the Pokemon up to the next
 // leader's ace (Rogue_GetLevelCap, even outside Hardcore) in one go, as an
-// Exp. Candy does: the moves of each level, then any evolution. The candy is
-// kept; at or over the cap it says who the Pokemon is ready for.
+// Exp. Candy does: the moves of each level, then any evolution. If the
+// Pokemon evolves by level-up under the cap, it stops at that level and
+// evolves, and the next use goes on with the new form's moves. The
+// candy is kept; at or over the cap it says who the Pokemon is ready for.
 void ItemUseCB_CapCandy(u8 taskId, TaskFunc task)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
@@ -5947,6 +6065,12 @@ void ItemUseCB_CapCandy(u8 taskId, TaskFunc task)
         ScheduleBgCopyTilemapToVram(2);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
         return;
+    }
+    {
+        u32 evoLevel = GetCapCandyEvolutionLevel(mon);
+
+        if (evoLevel != 0 && evoLevel < cap)
+            cap = evoLevel;
     }
     BufferMonStatsToTaskData(mon, arrayPtr);
     {
@@ -6088,6 +6212,14 @@ static void CB2_ReturnToPartyMenuUsingRareCandy(void)
     SetMainCallback2(CB2_ShowPartyMenuForItemUse);
 }
 
+// roguemon: after an evolution the CAP CANDY's party menu comes back, ready
+// for the next use.
+static void CB2_ReturnToPartyMenuUsingCapCandy(void)
+{
+    gItemUseCB = ItemUseCB_CapCandy;
+    SetMainCallback2(CB2_ShowPartyMenuForItemUse);
+}
+
 static void PartyMenuTryEvolution(u8 taskId)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
@@ -6106,6 +6238,8 @@ static void PartyMenuTryEvolution(u8 taskId)
         FreePartyPointers();
         if (GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
             gCB2_AfterEvolution = CB2_ReturnToPartyMenuUsingRareCandy;
+        else if (GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_CapCandy && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD)
+            gCB2_AfterEvolution = CB2_ReturnToPartyMenuUsingCapCandy;
         else
             gCB2_AfterEvolution = gPartyMenu.exitCallback;
         BeginEvolutionScene(mon, targetSpecies, canStopEvo, gPartyMenu.slotId);

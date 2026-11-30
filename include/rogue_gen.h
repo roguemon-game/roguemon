@@ -1488,6 +1488,7 @@ enum RogueShop
 };
 
 #define ROGUE_ITEMS_HARDCORE 1 // flags: no battle items
+#define ROGUE_ITEMS_NO_EVS   2 // flags: no vitamins (the 0 EV rule)
 #define ROGUE_MAX_HIDDEN 96    // hidden items in a region (vanilla's hidden item flags)
 #define ROGUE_HIDDEN_PER_PLACE 3
 
@@ -1504,7 +1505,8 @@ u8 RogueGen_HiddenCount(const struct RogueRegion *r, u8 place);
 u8 RogueGen_HiddenBase(const struct RogueRegion *r, u8 place);
 u16 RogueGen_GymTM(const struct RogueRegion *r, u8 gym, u8 type);
 u8 RogueGen_SpecialtyShop(const struct RogueRegion *r, u8 place);
-// flags: ROGUE_ITEMS_HARDCORE turns the battle counter into a berry stall.
+// flags: ROGUE_ITEMS_HARDCORE turns the battle counter into a berry stall,
+// ROGUE_ITEMS_NO_EVS the vitamin counter into PP UPs and BOTTLE CAPS.
 u32 RogueGen_SpecialtyStock(const struct RogueRegion *r, u8 place, u8 badges, u16 *out, u32 max, u8 flags);
 // The Game Corner's prize counter in every gym town's Mart (src/rogue_prize.c):
 // 2 or 3 TMs (one more with extraTM) and 2 held items, from the seed, the

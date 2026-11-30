@@ -1289,7 +1289,7 @@ static EWRAM_DATA u16 sSpecialtyStock[13] = {0};
 void Rogue_PrepareSpecialtyShop(void)
 {
     u32 place = Rogue_GetCurrentTownPlace(), shop = RogueGen_SpecialtyShop(Rogue_GetRegion(), place);
-    u8 flags = Rogue_RuleOn(RULE_NO_ITEMS) ? ROGUE_ITEMS_HARDCORE : 0;
+    u8 flags = Rogue_ItemRules();
     if (gSpecialVar_0x8004 == 1)
     {
         shop = RSHOP_MINT;
@@ -1299,9 +1299,12 @@ void Rogue_PrepareSpecialtyShop(void)
     {
         RogueGen_SpecialtyStock(Rogue_GetRegion(), place, Rogue_BadgeCount(), sSpecialtyStock, ARRAY_COUNT(sSpecialtyStock), flags);
     }
-    // Under the Hardcore rules the battle counter sells berries instead.
-    if (shop == RSHOP_BATTLE && flags)
+    // Under the Hardcore rules the battle counter sells berries instead, and
+    // with no EVs the vitamin counter sells BOTTLE CAPS.
+    if (shop == RSHOP_BATTLE && (flags & ROGUE_ITEMS_HARDCORE))
         shop = RSHOP_COUNT;
+    if (shop == RSHOP_VITAMIN && (flags & ROGUE_ITEMS_NO_EVS))
+        shop = RSHOP_COUNT + 1;
     {
         struct RogueTextCtx c;
         struct RogueTextState st;

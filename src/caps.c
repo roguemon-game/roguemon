@@ -101,6 +101,11 @@ u32 GetCurrentEVCap(void)
         {FLAG_IS_CHAMPION, MAX_TOTAL_EVS},
     };
 
+    // roguemon: the 0 EV rule (RULES row 8): no EVs at all, Pokerus and the
+    // MACHO BRACE included.
+    if (Rogue_RuleOn(RULE_NO_EVS))
+        return 0;
+
     if (B_EV_CAP_TYPE == EV_CAP_FLAG_LIST)
     {
         for (u32 evCap = 0; evCap < ARRAY_COUNT(sEvCapFlagMap); evCap++)

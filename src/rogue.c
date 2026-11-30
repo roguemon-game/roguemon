@@ -577,7 +577,6 @@ static bool32 IsFloorMap(u32 mapNum);
 static u16 MapObjectOfKind(u32 kind);
 static s32 CurrentDungeon(void);
 static bool32 InRegion(void);
-static u8 ItemRules(void);
 static EWRAM_DATA u8 sAge = 0;
 static EWRAM_DATA u8 sCurrentPlace = 0, sPreviousPlace = 0; // set in BuildHeaders
 static const struct MapEvents sEmptyEvents = {0};
@@ -617,6 +616,10 @@ EWRAM_DATA u16 gRogueTestTrainer = 0;
 // the level-up moves; a Mega Stone held brings the MEGA RING. Always zero
 // in normal play.
 IWRAM_DATA u16 gRogueTestParty[PARTY_SIZE][3] = {0}; // (EWRAM is full)
+// With gRogueTestHardOff 0x20: the test team's EVs, per stat in the
+// MON_DATA order (HP, Atk, Def, Speed, SpAtk, SpDef), read from a real
+// League team (leaderbench.py --evs).
+IWRAM_DATA u8 gRogueTestEvs[NUM_STATS] = {0};
 
 static IWRAM_DATA struct Trainer sTrainer = {0}; // these three in IWRAM: EWRAM is full
 static IWRAM_DATA struct TrainerMon sTrainerParty[PARTY_SIZE] = {0};
@@ -4495,8 +4498,10 @@ static bool32 RogueBossesHard(void)
 
 // Test hook (leaderbench.py --hard-off): a bit per piece to leave out, so
 // the bench measures each piece on one ROM. 1: 2a natures and IVs, 2: 2b
-// Champion moves, 4: 2c held items, 8: 2e Megas. Bench only: 0x40 League
-// IVs 31 (else 28), 0x80 the test team as one that used the mint seller
+// Champion moves, 4: 2c held items, 8: 2e Megas, 0x10: good natures on all
+// five of each Elite Four member's Pokemon, as before v1.2.8-beta. Bench
+// only: 0x20 the test team with EVs (gRogueTestEvs), 0x40 League IVs 31
+// (else 28), 0x80 the test team as one that used the mint seller
 // (ApplyTestParty).
 IWRAM_DATA u8 gRogueTestHardOff = 0;
 #define BOSSES_HARD(bit) (RogueBossesHard() && !(gRogueTestHardOff & (bit)))
@@ -4513,10 +4518,12 @@ static u8 BossNature(u16 species)
     return fast ? NATURE_TIMID : NATURE_MODEST;
 }
 
-// The Elite Four and the Champion in Hardcore: perfect IVs (24 otherwise)
-// and good natures for every Pokemon; from the 6th gym on, the leader's ace
-// gets its good nature too.
-static void HardenBossTeam(u32 size, bool32 league)
+// The Elite Four and the Champion in Hardcore: IVs 28 (24 otherwise) on
+// every Pokemon, and a good nature on the ace; the Champion's whole team
+// keeps good natures. From the 6th gym on, the leader's ace gets its good
+// nature too. The Elite Four's other four went back to Hardy with the 0 EV
+// rule (the Elite Four nerf).
+static void HardenBossTeam(u32 size, bool32 league, bool32 champion)
 {
     u32 i;
     if (!BOSSES_HARD(1))
@@ -4525,7 +4532,8 @@ static void HardenBossTeam(u32 size, bool32 league)
     {
         if (!league && i != size - 1)
             continue;
-        sTrainerParty[i].nature = BossNature(sTrainerParty[i].species);
+        if (!league || champion || i == size - 1 || (gRogueTestHardOff & 0x10))
+            sTrainerParty[i].nature = BossNature(sTrainerParty[i].species);
         // 28, not the plan's 31: with 31 the League's few wins on the
         // bench (1-3 of 24) went to none (tuned; the hook's 0x40 puts
         // 31 back to compare).
@@ -5592,6 +5600,16 @@ static void ApplyTestParty(void)
                 SetMonData(&gPlayerParty[i], MON_DATA_ABILITY_NUM, &abilityNum);
             CalculateMonStats(&gPlayerParty[i]);
         }
+        if (gRogueTestHardOff & 0x20)
+        {
+            u32 stat;
+            for (stat = 0; stat < NUM_STATS; stat++)
+            {
+                u32 ev = gRogueTestEvs[stat];
+                SetMonData(&gPlayerParty[i], MON_DATA_HP_EV + stat, &ev);
+            }
+            CalculateMonStats(&gPlayerParty[i]);
+        }
         if (GetItemHoldEffect(item) == HOLD_EFFECT_MEGA_STONE && !CheckBagHasItem(ITEM_MEGA_RING, 1))
             AddBagItem(ITEM_MEGA_RING, 1);
     }
@@ -5667,7 +5685,7 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
         SetPartyMon(size - 1, ace, 60, 24, TRUE);
         sTrainerParty[size - 1].lvl = sRegion.championLevel + sChampionLevelOffsets[size - 1];
         GiveChampionMoves(size);
-        HardenBossTeam(size, TRUE);
+        HardenBossTeam(size, TRUE, TRUE);
         sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
         GiveBossItems(size, TRUE);
         sTrainer.items[0] = ITEM_FULL_RESTORE;
@@ -5759,7 +5777,7 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
         BuildLeaderTeam(leader, &rng, size, sRegion.e4Level[member], 500, TRUE, 24);
         GiveLeaderTypeAttacks(size, leader->type);
         GiveLeaderAnswers(size, leader->type);
-        HardenBossTeam(size, TRUE);
+        HardenBossTeam(size, TRUE, FALSE);
         sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
         GiveBossItems(size, TRUE);
         sTrainer.items[0] = ITEM_FULL_RESTORE;
@@ -5800,7 +5818,7 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
             GiveLeaderAnswers(size, leader->type);
         }
         if (step >= 5)
-            HardenBossTeam(size, FALSE);
+            HardenBossTeam(size, FALSE, FALSE);
         sTrainerParty[size - 1].heldItem = (step == 0) ? ITEM_ORAN_BERRY : ITEM_SITRUS_BERRY;
         if (step >= 5)
             GiveBossItems(size, FALSE);
@@ -8774,6 +8792,7 @@ static const u16 sRuleFlags[RULE_COUNT] = {
     FLAG_ROGUE_RULE_NO_ITEMS,
     FLAG_ROGUE_RULE_LEVEL_CAP,
     FLAG_ROGUE_RULE_SET_STYLE,
+    FLAG_ROGUE_RULE_NO_EVS,
 };
 
 bool32 Rogue_RuleOn(u32 rule)
@@ -9025,7 +9044,7 @@ void Rogue_PrepareRivalGift(void)
 {
     EnsureRegion();
     // A strong held item the run has not handed out elsewhere.
-    gSpecialVar_0x8000 = RogueGen_ItemFor(&sRegion, RITEMS_RIVAL, 0, NULL, ItemRules());
+    gSpecialVar_0x8000 = RogueGen_ItemFor(&sRegion, RITEMS_RIVAL, 0, NULL, Rogue_ItemRules());
     if (gSpecialVar_0x8000 == ITEM_NONE)
         gSpecialVar_0x8000 = ITEM_LEFTOVERS;
     gSpecialVar_Result = Rogue_IsUnlockOn(UNLOCK_RIVAL_GIFT) && !FlagGet(FLAG_ROGUE_RIVAL_GIFT);
@@ -9137,10 +9156,11 @@ void Rogue_CheckFossilTown(void)
 }
 
 // What the item catalogue's ledger leaves out under this run's rules: no
-// battle items with the Hardcore rules.
-static u8 ItemRules(void)
+// battle items with the Hardcore rules, no vitamins with no EVs.
+u8 Rogue_ItemRules(void)
 {
-    return Rogue_RuleOn(RULE_NO_ITEMS) ? ROGUE_ITEMS_HARDCORE : 0;
+    return (Rogue_RuleOn(RULE_NO_ITEMS) ? ROGUE_ITEMS_HARDCORE : 0)
+         | (Rogue_RuleOn(RULE_NO_EVS) ? ROGUE_ITEMS_NO_EVS : 0);
 }
 
 // Sets up the item for the item ball the player is facing: VAR_0x8000 and
@@ -9198,7 +9218,7 @@ void Rogue_PrepareItem(void)
             return;
         }
     }
-    item = RogueGen_ItemFor(&sRegion, RITEMS_BALL, slot, &qty, ItemRules());
+    item = RogueGen_ItemFor(&sRegion, RITEMS_BALL, slot, &qty, Rogue_ItemRules());
     if (item != ITEM_NONE)
     {
         gSpecialVar_0x8000 = item;
@@ -9216,7 +9236,7 @@ void Rogue_PrepareHiddenItem(void)
     if (!InRegion() || gSpecialVar_0x8004 < FLAG_ROGUE_HIDDEN_0 || gSpecialVar_0x8004 >= FLAG_ROGUE_HIDDEN_0 + ROGUE_MAX_HIDDEN)
         return;
     EnsureRegion();
-    item = RogueGen_ItemFor(&sRegion, RITEMS_HIDDEN, gSpecialVar_0x8004 - FLAG_ROGUE_HIDDEN_0, &qty, ItemRules());
+    item = RogueGen_ItemFor(&sRegion, RITEMS_HIDDEN, gSpecialVar_0x8004 - FLAG_ROGUE_HIDDEN_0, &qty, Rogue_ItemRules());
     if (item != ITEM_NONE)
     {
         gSpecialVar_0x8005 = item;
@@ -9231,7 +9251,7 @@ bool32 Rogue_GetTownGift(u32 town, bool32 folk)
     u8 qty;
     u16 item;
     EnsureRegion();
-    item = RogueGen_ItemFor(&sRegion, folk ? RITEMS_FOLK : RITEMS_GIFT, town, &qty, ItemRules());
+    item = RogueGen_ItemFor(&sRegion, folk ? RITEMS_FOLK : RITEMS_GIFT, town, &qty, Rogue_ItemRules());
     gSpecialVar_0x8000 = item;
     gSpecialVar_0x8001 = qty;
     return item != ITEM_NONE;

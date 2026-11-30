@@ -2,7 +2,7 @@
 #define GUARD_CONSTANTS_ROGUE_H
 
 // Version of this build. tools/roguemon reads it for release names and covers.
-#define ROGUEMON_VERSION "1.2.7-beta"
+#define ROGUEMON_VERSION "1.2.8-beta"
 
 // Save data. These reuse vars and flags that vanilla Emerald leaves unused.
 #define VAR_ROGUE_SEED_LO     VAR_UNUSED_0x40F7
@@ -252,6 +252,7 @@
 #define FLAG_ROGUE_RULE_NO_ITEMS   FLAG_UNUSED_0x054 // 5 Items in battle: NOT VS TRAINERS
 #define FLAG_ROGUE_RULE_LEVEL_CAP  FLAG_UNUSED_0x055 // 6 Level cap: HARD
 #define FLAG_ROGUE_RULE_SET_STYLE  FLAG_UNUSED_0x068 // 7 Battle style: SET
+#define FLAG_ROGUE_RULE_NO_EVS     FLAG_UNUSED_0x02F // 8 EVs: NONE (v1.2.8)
 #define FLAG_ROGUE_RESCUE_0        FLAG_UNUSED_0x0E9 // rescues used, 0 to 3, in two flags (0x0E9, 0x1AA)
 #define FLAG_ROGUE_RESCUE_1        FLAG_UNUSED_0x1AA
 #define FLAG_ROGUE_RESCUE_TOLD     FLAG_UNUSED_0x1AB // a rescue just happened: the professor's line is due
@@ -360,8 +361,11 @@
 #define RULE_NO_ITEMS    (1 << 4)
 #define RULE_LEVEL_CAP   (1 << 5)
 #define RULE_SET_STYLE   (1 << 6)
-#define RULE_COUNT       7
+#define RULE_NO_EVS      (1 << 7)
+#define RULE_COUNT       8
 #define RULES_ALL        ((1 << RULE_COUNT) - 1)
+// The rows a run saved before v1.2 plays by when its Hardcore flag is set
+// (Rogue_RuleOn). Row 8 stays out of it, so such a run keeps its EVs.
 #define RULES_HARDCORE_ROWS (RULE_NO_ITEMS | RULE_LEVEL_CAP | RULE_SET_STYLE)
 
 #define ROGUE_PRESET_NUZLOCKE  0 // the default: today's game
@@ -374,7 +378,7 @@
 #define RULES_PRESET_NUZLOCKE  0
 #define RULES_PRESET_EASY      (RULE_ANY_CATCH | RULE_FAINT_STAY | RULE_REVIVES | RULE_RESCUES)
 #define RULES_PRESET_ONE_LIFE  (RULE_ANY_CATCH | RULE_FAINT_STAY | RULE_REVIVES)
-#define RULES_PRESET_HARDCORE  RULES_HARDCORE_ROWS
+#define RULES_PRESET_HARDCORE  (RULES_HARDCORE_ROWS | RULE_NO_EVS)
 
 #define ROGUE_RESCUES 3 // party wipes that black out to a Center before the run ends
 

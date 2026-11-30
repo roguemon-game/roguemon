@@ -2724,7 +2724,7 @@ void CB2_RogueUnlocks(void)
 
 // ---------------------------------------------------------------------------
 // RULES (casual mode): after NEW RUN, how the run plays. Four presets
-// on top, the seven rows under them; changing a row makes the pick CUSTOM.
+// on top, the eight rows under them; changing a row makes the pick CUSTOM.
 // It opens on the last pick, so a returning player presses A once. Its state
 // is allocated when it opens (no EWRAM of its own).
 
@@ -2754,12 +2754,12 @@ static const u8 *const sRulesPresetInfo[ROGUE_PRESET_COUNT] = {
     [ROGUE_PRESET_NUZLOCKE] = COMPOUND_STRING("One catch per area.\nFainted POKéMON are gone."),
     [ROGUE_PRESET_EASY]     = COMPOUND_STRING("Catch anything. Fainted POKéMON rest.\nREVIVES in MARTS. 3 rescues."),
     [ROGUE_PRESET_ONE_LIFE] = COMPOUND_STRING("Catch anything. Fainted POKéMON rest.\nREVIVES in MARTS. One life."),
-    [ROGUE_PRESET_HARDCORE] = COMPOUND_STRING("NUZLOCKE plus level caps, no items\nagainst trainers, SET style."),
+    [ROGUE_PRESET_HARDCORE] = COMPOUND_STRING("NUZLOCKE plus level caps, SET style,\nno items vs. trainers, no EVs."),
 };
 static const u8 *const sRuleNames[RULE_COUNT] = {
     COMPOUND_STRING("CATCHING"), COMPOUND_STRING("FAINTED"), COMPOUND_STRING("REVIVES"),
     COMPOUND_STRING("PARTY FAINTS"), COMPOUND_STRING("ITEMS IN BATTLE"), COMPOUND_STRING("LEVEL CAP"),
-    COMPOUND_STRING("BATTLE STYLE"),
+    COMPOUND_STRING("BATTLE STYLE"), COMPOUND_STRING("EVs"),
 };
 // Each row's two values: off, then on.
 static const u8 *const sRuleValues[RULE_COUNT][2] = {
@@ -2770,6 +2770,7 @@ static const u8 *const sRuleValues[RULE_COUNT][2] = {
     { COMPOUND_STRING("YES"), COMPOUND_STRING("NOT VS TRAINERS") },
     { COMPOUND_STRING("NONE"), COMPOUND_STRING("HARD") },
     { COMPOUND_STRING("CHOICE"), COMPOUND_STRING("SET") },
+    { COMPOUND_STRING("GAINED"), COMPOUND_STRING("NONE") },
 };
 static const u8 *const sRuleInfo[RULE_COUNT] = {
     COMPOUND_STRING("FIRST ENCOUNTER: one catch per area.\nANYTHING: catch every POKéMON you meet."),
@@ -2779,6 +2780,7 @@ static const u8 *const sRuleInfo[RULE_COUNT] = {
     COMPOUND_STRING("NOT VS TRAINERS: no items from the BAG\nin trainer battles."),
     COMPOUND_STRING("HARD: no POKéMON levels past the next\nLEADER's ace."),
     COMPOUND_STRING("SET: no switching after a foe faints."),
+    COMPOUND_STRING("NONE: POKéMON gain no EVs. The\nVITAMIN counter sells BOTTLE CAPS."),
 };
 static const u8 sText_RulesLocked[] = _("??? Beat the CHAMPION");
 static const u8 sText_RulesCustom[] = _("CUSTOM");
@@ -2800,6 +2802,9 @@ static const u8 *RunRulesName(void)
     preset = Rogue_RulesPreset(rules);
     if (preset == ROGUE_PRESET_HARDCORE && !Rogue_IsHardcore())
         preset = ROGUE_PRESET_CUSTOM;
+    // A Hardcore run saved before v1.2.8 has no row 8: still HARDCORE.
+    if (Rogue_IsHardcore())
+        preset = ROGUE_PRESET_HARDCORE;
     if (preset == ROGUE_PRESET_NUZLOCKE)
         return NULL;
     return preset < ROGUE_PRESET_COUNT ? sRulesPresetNames[preset] : sText_RulesCustom;
@@ -3007,8 +3012,11 @@ void CB2_RogueRules(void)
         for (x = 0; x < 32; x++)
             PutTile(BG_LAND, x, y, SUMMARY_TILE_DARK);
     screen = AllocZeroed(sizeof(*screen));
-    // The last pick; HARDCORE only once it is earned.
+    // The last pick; HARDCORE only once it is earned. A preset opens with its
+    // rows of today (a HARDCORE pick saved before v1.2.8 gets row 8).
     screen->rules = record->rulesBits & RULES_ALL;
+    if (record->rulesPreset < ROGUE_PRESET_COUNT)
+        screen->rules = Rogue_PresetRules(record->rulesPreset);
     RulesChanged(screen);
     for (i = 0; i < RULES_PRESET_ROWS; i++)
         if (sRulesPresetOrder[i] == screen->preset)

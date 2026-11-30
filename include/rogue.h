@@ -198,6 +198,7 @@ bool32 Rogue_RuleOn(u32 rule);
 void Rogue_ApplyRunRules(u32 rules, bool32 hardcore);
 // A preset's rows (RULE_* bits); ROGUE_PRESET_CUSTOM and unknown give NUZLOCKE's.
 u32 Rogue_PresetRules(u32 preset);
+u8 Rogue_ItemRules(void); // ROGUE_ITEMS_* flags for the item ledger under this run's rules
 // The preset whose rows these are, or ROGUE_PRESET_CUSTOM.
 u32 Rogue_RulesPreset(u32 rules);
 u32 Rogue_GetLevelCap(void);
