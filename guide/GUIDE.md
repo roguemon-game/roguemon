@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.8-beta
+Version 1.2.9-beta
 
 ## What Roguémon is
 
@@ -233,6 +233,7 @@ Once you become Champion, you can pick **HARDCORE** on the RULES screen. Its fou
 - **No EVs.** Pokémon gain no EVs from battles, and vitamins do nothing. A run saved before v1.2.8 keeps gaining EVs until it ends.
 - **Bottle Caps instead of vitamins.** Vitamins are never found. The vitamin counter sells PP Ups, and from the fourth badge Bottle Caps (10,000 each).
 - **The Elite Four** have IVs of 28 on every Pokémon and a good nature on their ace. The Champion's whole team has good natures.
+- **No two League runs play the same.** Each Elite Four and Champion Pokémon plays one of three roles, picked for the run: an attacker (a type item or Life Orb), a wall (Leftovers or Rocky Helmet, a status move and healing if it learns one) or a setup sweeper (a boosting move with a Lum or Sitrus Berry). The Champion's ace has two sets. Some Pokémon may have their better ability, such as Breloom's Poison Heal or Dragonite's Multiscale.
 - Marts sell battle berries instead of X items.
 
 ## Items, shops and healing

@@ -5289,25 +5289,44 @@ static void GiveLeaderAnswers(u32 size, enum Type type)
     }
 }
 
-// The Champion's ace sets in Hardcore runs, one per ace, from
-// what each can learn here (level-up moves, Emerald's TMs and tutors; the
-// new TMs aren't taught to trainers); a move it can't learn at its level is
-// left out and the ace keeps one of its own (Kingdra keeps one slot so).
-static const struct { u16 species; u16 moves[MAX_MON_MOVES]; } sChampionAceSets[] =
+// The Champion's ace sets in Hardcore runs, two per ace, the
+// run's seed picking one, only from what each can learn at
+// the Champion's level, 57 and up (level-up moves, Emerald's TMs and tutors;
+// the new TMs aren't taught to trainers: Cross Chop and Fire Fang were
+// dropped so). Kingdra's first set leaves one slot to its own moves.
+// A test fails when a written move doesn't reach the ace.
+static const struct { u16 species; u16 moves[2][MAX_MON_MOVES]; } sChampionAceSets[] =
 {
-    { SPECIES_METAGROSS, { MOVE_METEOR_MASH, MOVE_ZEN_HEADBUTT, MOVE_EARTHQUAKE, MOVE_BULLET_PUNCH } },
-    { SPECIES_AGGRON,    { MOVE_IRON_HEAD, MOVE_ROCK_SLIDE, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH } },
-    { SPECIES_TYRANITAR, { MOVE_ROCK_SLIDE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH } },
-    { SPECIES_MILOTIC,   { MOVE_SURF, MOVE_ICE_BEAM, MOVE_RECOVER, MOVE_TOXIC } },
-    { SPECIES_GYARADOS,  { MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_ICE_FANG } },
-    { SPECIES_KINGDRA,   { MOVE_SURF, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM, MOVE_NONE } },
-    { SPECIES_SALAMENCE, { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FIRE_FANG, MOVE_ROCK_SLIDE } },
-    { SPECIES_GARCHOMP,  { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE, MOVE_SWORDS_DANCE } },
-    { SPECIES_LUCARIO,   { MOVE_AURA_SPHERE, MOVE_SHADOW_BALL, MOVE_DRAGON_PULSE, MOVE_CALM_MIND } },
-    { SPECIES_DRAGONITE, { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FIRE_PUNCH, MOVE_THUNDER_PUNCH } },
-    { SPECIES_ALAKAZAM,  { MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER } },
-    { SPECIES_MACHAMP,   { MOVE_CROSS_CHOP, MOVE_KNOCK_OFF, MOVE_ROCK_SLIDE, MOVE_EARTHQUAKE } },
+    { SPECIES_METAGROSS, { { MOVE_METEOR_MASH, MOVE_ZEN_HEADBUTT, MOVE_EARTHQUAKE, MOVE_BULLET_PUNCH },
+                           { MOVE_METEOR_MASH, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH, MOVE_EXPLOSION } } },
+    { SPECIES_AGGRON,    { { MOVE_IRON_HEAD, MOVE_ROCK_SLIDE, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH },
+                           { MOVE_IRON_HEAD, MOVE_EARTHQUAKE, MOVE_FIRE_PUNCH, MOVE_THUNDER_WAVE } } },
+    { SPECIES_TYRANITAR, { { MOVE_ROCK_SLIDE, MOVE_CRUNCH, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH },
+                           { MOVE_STONE_EDGE, MOVE_CRUNCH, MOVE_FIRE_PUNCH, MOVE_THUNDER_WAVE } } },
+    { SPECIES_MILOTIC,   { { MOVE_SURF, MOVE_ICE_BEAM, MOVE_RECOVER, MOVE_TOXIC },
+                           { MOVE_HYDRO_PUMP, MOVE_ICE_BEAM, MOVE_RECOVER, MOVE_DRAGON_TAIL } } },
+    { SPECIES_GYARADOS,  { { MOVE_WATERFALL, MOVE_DRAGON_DANCE, MOVE_EARTHQUAKE, MOVE_ICE_FANG },
+                           { MOVE_WATERFALL, MOVE_CRUNCH, MOVE_THUNDER_WAVE, MOVE_EARTHQUAKE } } },
+    { SPECIES_KINGDRA,   { { MOVE_SURF, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM, MOVE_NONE },
+                           { MOVE_RAIN_DANCE, MOVE_HYDRO_PUMP, MOVE_DRAGON_PULSE, MOVE_ICE_BEAM } } },
+    { SPECIES_SALAMENCE, { { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FLAMETHROWER, MOVE_ROCK_SLIDE },
+                           { MOVE_DRAGON_CLAW, MOVE_DUAL_WINGBEAT, MOVE_FIRE_BLAST, MOVE_CRUNCH } } },
+    { SPECIES_GARCHOMP,  { { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_ROCK_SLIDE, MOVE_SWORDS_DANCE },
+                           { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_CRUNCH, MOVE_FIRE_BLAST } } },
+    { SPECIES_LUCARIO,   { { MOVE_AURA_SPHERE, MOVE_SHADOW_BALL, MOVE_DRAGON_PULSE, MOVE_CALM_MIND },
+                           { MOVE_SWORDS_DANCE, MOVE_METEOR_MASH, MOVE_EXTREME_SPEED, MOVE_BRICK_BREAK } } },
+    { SPECIES_DRAGONITE, { { MOVE_DRAGON_CLAW, MOVE_EARTHQUAKE, MOVE_FIRE_PUNCH, MOVE_THUNDER_PUNCH },
+                           { MOVE_OUTRAGE, MOVE_EXTREME_SPEED, MOVE_EARTHQUAKE, MOVE_AGILITY } } },
+    { SPECIES_ALAKAZAM,  { { MOVE_PSYCHIC, MOVE_SHADOW_BALL, MOVE_CALM_MIND, MOVE_RECOVER },
+                           { MOVE_PSYSHOCK, MOVE_SHADOW_BALL, MOVE_RECOVER, MOVE_THUNDER_WAVE } } },
+    { SPECIES_MACHAMP,   { { MOVE_DYNAMIC_PUNCH, MOVE_KNOCK_OFF, MOVE_ROCK_SLIDE, MOVE_EARTHQUAKE },
+                           { MOVE_BULK_UP, MOVE_BRICK_BREAK, MOVE_ICE_PUNCH, MOVE_THUNDER_PUNCH } } },
 };
+
+// Test hook (bench only): 1 leaves out the roles, 2 the
+// Champion ace's second set, 4 the better abilities.
+IWRAM_DATA u8 gRogueTestSetsOff = 0;
+#define BOSS_SETS(bit) (RogueBossesHard() && !(gRogueTestSetsOff & (bit)))
 
 static bool32 AceCanLearn(const struct TrainerMon *mon, u16 move)
 {
@@ -5316,14 +5335,17 @@ static bool32 AceCanLearn(const struct TrainerMon *mon, u16 move)
 
 // The Champion in Hardcore runs: each Pokemon gets its first
 // type's strong attack, the team gets coverage against the ace's type's
-// weaknesses, as the Elite Four do, and the ace its hand-made set.
-static void GiveChampionMoves(u32 size)
+// weaknesses, as the Elite Four do, and the ace its hand-made set (set: 0
+// or 1, the seed's pick).
+static void GiveChampionMoves(u32 size, u32 set)
 {
     struct TrainerMon *ace = &sTrainerParty[size - 1];
     u16 moves[MAX_MON_MOVES];
     u32 i, j, n = 0;
     if (!BOSSES_HARD(2) || size == 0)
         return;
+    if (!BOSS_SETS(2))
+        set = 0;
     for (i = 0; i < size; i++)
         GiveLeaderTypeAttacks(size, GetSpeciesType(sTrainerParty[i].species, 0));
     GiveLeaderAnswers(size, GetSpeciesType(ace->species, 0));
@@ -5333,8 +5355,8 @@ static void GiveChampionMoves(u32 size)
         return;
     FillLevelMoves(ace);
     for (j = 0; j < MAX_MON_MOVES; j++)
-        if (AceCanLearn(ace, sChampionAceSets[i].moves[j]))
-            moves[n++] = sChampionAceSets[i].moves[j];
+        if (AceCanLearn(ace, sChampionAceSets[i].moves[set][j]))
+            moves[n++] = sChampionAceSets[i].moves[set][j];
     // The rest from its own moves, strongest kept as they stand.
     for (j = 0; j < MAX_MON_MOVES && n < MAX_MON_MOVES; j++)
     {
@@ -5348,6 +5370,150 @@ static void GiveChampionMoves(u32 size)
     }
     for (j = 0; j < MAX_MON_MOVES; j++)
         ace->moves[j] = j < n ? moves[j] : MOVE_NONE;
+}
+
+// Roles for the Elite Four and the Champion in Hardcore runs:
+// each Pokemon rolls one from the run's seed, so the same species plays
+// differently from run to run and no item is certain. No luck items.
+enum { BOSS_ROLE_ATTACKER, BOSS_ROLE_BULKY, BOSS_ROLE_SETUP, BOSS_ROLE_COUNT };
+
+static const u16 sRoleStatusMoves[] = { MOVE_TOXIC, MOVE_WILL_O_WISP, MOVE_THUNDER_WAVE };
+static const u16 sRoleRecoveryMoves[] = { MOVE_RECOVER, MOVE_ROOST, MOVE_SLACK_OFF, MOVE_SOFT_BOILED, MOVE_MILK_DRINK,
+                                          MOVE_SYNTHESIS, MOVE_MOONLIGHT, MOVE_MORNING_SUN };
+static const u16 sRolePhysicalSetup[] = { MOVE_SWORDS_DANCE, MOVE_DRAGON_DANCE, MOVE_BULK_UP };
+static const u16 sRoleSpecialSetup[] = { MOVE_NASTY_PLOT, MOVE_CALM_MIND, MOVE_QUIVER_DANCE };
+
+static bool32 IsOwnTypeAttack(const struct TrainerMon *mon, enum Move move)
+{
+    return StrongAttack(move) && SpeciesHasType(mon->species, GetMoveType(move));
+}
+
+// Where a role's move goes: a free slot, else a status move, else the
+// weakest attack; never a slot the role filled, nor the Pokemon's only
+// strong attack of its own type.
+static u32 RoleSlot(const struct TrainerMon *mon, u32 kept)
+{
+    u32 j, own = 0, slot = MAX_MON_MOVES;
+    for (j = 0; j < MAX_MON_MOVES; j++)
+    {
+        if (mon->moves[j] == MOVE_NONE)
+            return j;
+        if (IsOwnTypeAttack(mon, mon->moves[j]))
+            own++;
+    }
+    for (j = 0; j < MAX_MON_MOVES; j++)
+    {
+        enum Move m = mon->moves[j];
+        if (kept & (1u << j))
+            continue;
+        if (GetMoveCategory(m) == DAMAGE_CATEGORY_STATUS)
+            return j;
+        if (own <= 1 && IsOwnTypeAttack(mon, m))
+            continue;
+        if (slot == MAX_MON_MOVES || GetMovePower(m) < GetMovePower(mon->moves[slot]))
+            slot = j;
+    }
+    return slot;
+}
+
+// Teaches the first move of a list the Pokemon can learn, from a seeded
+// start, so two of one species may pick differently.
+static bool32 RoleTeach(struct TrainerMon *mon, const u16 *list, u32 count, u32 *rng, u32 *kept)
+{
+    u32 k, j, start = RogueRng_Range(rng, count);
+    for (k = 0; k < count; k++)
+    {
+        u16 move = list[(start + k) % count];
+        if (!AceCanLearn(mon, move))
+            continue;
+        for (j = 0; j < MAX_MON_MOVES && mon->moves[j] != move; j++)
+            ;
+        if (j == MAX_MON_MOVES)
+        {
+            j = RoleSlot(mon, *kept);
+            if (j == MAX_MON_MOVES)
+                return FALSE;
+            mon->moves[j] = move;
+        }
+        *kept |= 1u << j;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void GiveBossRole(struct TrainerMon *mon, u32 *rng, bool32 items)
+{
+    u32 kept = 0, role = RogueRng_Range(rng, BOSS_ROLE_COUNT), pick = RogueRng_Range(rng, 2), j;
+    bool32 physical = GetSpeciesBaseAttack(mon->species) >= GetSpeciesBaseSpAttack(mon->species);
+    enum Type type = TYPE_NONE;
+
+    if (role == BOSS_ROLE_SETUP)
+    {
+        if (physical ? !RoleTeach(mon, sRolePhysicalSetup, ARRAY_COUNT(sRolePhysicalSetup), rng, &kept)
+                     : !RoleTeach(mon, sRoleSpecialSetup, ARRAY_COUNT(sRoleSpecialSetup), rng, &kept))
+            role = BOSS_ROLE_ATTACKER;
+    }
+    else if (role == BOSS_ROLE_BULKY)
+    {
+        RoleTeach(mon, sRoleStatusMoves, ARRAY_COUNT(sRoleStatusMoves), rng, &kept);
+        RoleTeach(mon, sRoleRecoveryMoves, ARRAY_COUNT(sRoleRecoveryMoves), rng, &kept);
+    }
+    if (!items)
+        return;
+    switch (role)
+    {
+    case BOSS_ROLE_BULKY:
+        mon->heldItem = pick ? ITEM_ROCKY_HELMET : ITEM_LEFTOVERS;
+        break;
+    case BOSS_ROLE_SETUP:
+        mon->heldItem = pick ? ITEM_SITRUS_BERRY : ITEM_LUM_BERRY;
+        break;
+    default:
+        // Its own type's item when it attacks with that type, else Life Orb.
+        for (j = 0; j < MAX_MON_MOVES && type == TYPE_NONE; j++)
+            if (IsOwnTypeAttack(mon, mon->moves[j]))
+                type = GetMoveType(mon->moves[j]);
+        mon->heldItem = (pick && type < NUMBER_OF_MON_TYPES && sBossTypeItems[type] != ITEM_NONE)
+                      ? sBossTypeItems[type] : ITEM_LIFE_ORB;
+        break;
+    }
+}
+
+// Pokemon whose second or hidden ability is clearly better than the first
+// each checked against this ROM's species data. A boss
+// gets it about half the time.
+static const struct { u16 species; u16 ability; } sBossBetterAbilities[] =
+{
+    { SPECIES_BRELOOM,   ABILITY_POISON_HEAL },  { SPECIES_GLISCOR,   ABILITY_POISON_HEAL },
+    { SPECIES_DRAGONITE, ABILITY_MULTISCALE },   { SPECIES_GARCHOMP,  ABILITY_ROUGH_SKIN },
+    { SPECIES_ALAKAZAM,  ABILITY_MAGIC_GUARD },  { SPECIES_CLEFABLE,  ABILITY_MAGIC_GUARD },
+    { SPECIES_AZUMARILL, ABILITY_HUGE_POWER },   { SPECIES_SCIZOR,    ABILITY_TECHNICIAN },
+    { SPECIES_TORKOAL,   ABILITY_DROUGHT },      { SPECIES_MAMOSWINE, ABILITY_THICK_FAT },
+    { SPECIES_SNORLAX,   ABILITY_THICK_FAT },    { SPECIES_QUAGSIRE,  ABILITY_UNAWARE },
+    { SPECIES_SLOWBRO,   ABILITY_REGENERATOR },  { SPECIES_SABLEYE,   ABILITY_PRANKSTER },
+    { SPECIES_CLOYSTER,  ABILITY_SKILL_LINK },   { SPECIES_BLAZIKEN,  ABILITY_SPEED_BOOST },
+    { SPECIES_HERACROSS, ABILITY_GUTS },         { SPECIES_TOXICROAK, ABILITY_DRY_SKIN },
+    { SPECIES_HAXORUS,   ABILITY_MOLD_BREAKER },
+};
+
+// After the moves and items: every Pokemon's role (the Champion's ace has
+// its hand-made set and keeps its item) and the better abilities. A Mega
+// Stone the ace holds stays.
+static void GiveBossSets(u32 size, u32 *rng, bool32 champion)
+{
+    u32 i, k;
+    for (i = 0; i < size; i++)
+    {
+        struct TrainerMon *mon = &sTrainerParty[i];
+        bool32 stone = (i == size - 1 && mon->heldItem != ITEM_NONE && mon->heldItem == Rogue_MegaStoneOf(mon->species));
+        if (BOSS_SETS(1) && !(champion && i == size - 1))
+            GiveBossRole(mon, rng, BOSSES_HARD(4) && !stone);
+        if (!BOSS_SETS(4))
+            continue;
+        for (k = 0; k < ARRAY_COUNT(sBossBetterAbilities); k++)
+            if (sBossBetterAbilities[k].species == mon->species && RogueRng_Range(rng, 2))
+                mon->ability = sBossBetterAbilities[k].ability;
+    }
 }
 
 // The first leader's team: Roxanne's moves (see FirstGymAttackOk), and the
@@ -5684,10 +5850,11 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
         // sent out last.
         SetPartyMon(size - 1, ace, 60, 24, TRUE);
         sTrainerParty[size - 1].lvl = sRegion.championLevel + sChampionLevelOffsets[size - 1];
-        GiveChampionMoves(size);
+        GiveChampionMoves(size, RogueBossesHard() ? RogueRng_Range(&rng, 2) : 0);
         HardenBossTeam(size, TRUE, TRUE);
         sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
         GiveBossItems(size, TRUE);
+        GiveBossSets(size, &rng, TRUE);
         sTrainer.items[0] = ITEM_FULL_RESTORE;
         sTrainer.items[1] = ITEM_HYPER_POTION;
         sTrainer.aiFlags = AI_FLAG_BASIC_TRAINER | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_ACE_POKEMON;
@@ -5780,6 +5947,7 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
         HardenBossTeam(size, TRUE, FALSE);
         sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
         GiveBossItems(size, TRUE);
+        GiveBossSets(size, &rng, FALSE);
         sTrainer.items[0] = ITEM_FULL_RESTORE;
         sTrainer.items[1] = ITEM_HYPER_POTION;
         sTrainer.aiFlags = AI_FLAG_BASIC_TRAINER | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_ACE_POKEMON;
