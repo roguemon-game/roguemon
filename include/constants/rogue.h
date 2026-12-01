@@ -2,7 +2,7 @@
 #define GUARD_CONSTANTS_ROGUE_H
 
 // Version of this build. tools/roguemon reads it for release names and covers.
-#define ROGUEMON_VERSION "1.2.9-beta"
+#define ROGUEMON_VERSION "1.2.10-beta"
 
 // Save data. These reuse vars and flags that vanilla Emerald leaves unused.
 #define VAR_ROGUE_SEED_LO     VAR_UNUSED_0x40F7
@@ -253,6 +253,10 @@
 #define FLAG_ROGUE_RULE_LEVEL_CAP  FLAG_UNUSED_0x055 // 6 Level cap: HARD
 #define FLAG_ROGUE_RULE_SET_STYLE  FLAG_UNUSED_0x068 // 7 Battle style: SET
 #define FLAG_ROGUE_RULE_NO_EVS     FLAG_UNUSED_0x02F // 8 EVs: NONE (v1.2.8)
+// 9 IVs (v1.2.10): both clear is RANDOM, so a run saved before
+// plays on as it was. Not 0x038/0x039: those are caves.
+#define FLAG_ROGUE_RULE_IVS_0      FLAG_UNUSED_0x4F9 // IVs: ALL 0
+#define FLAG_ROGUE_RULE_IVS_31     FLAG_UNUSED_0x4FA // IVs: ALL 31
 #define FLAG_ROGUE_RESCUE_0        FLAG_UNUSED_0x0E9 // rescues used, 0 to 3, in two flags (0x0E9, 0x1AA)
 #define FLAG_ROGUE_RESCUE_1        FLAG_UNUSED_0x1AA
 #define FLAG_ROGUE_RESCUE_TOLD     FLAG_UNUSED_0x1AB // a rescue just happened: the professor's line is due
@@ -364,6 +368,11 @@
 #define RULE_NO_EVS      (1 << 7)
 #define RULE_COUNT       8
 #define RULES_ALL        ((1 << RULE_COUNT) - 1)
+// Row 9, IVs, outside the presets and the bits: RogueRecord ivRule.
+#define IV_RULE_RANDOM   0
+#define IV_RULE_ALL_0    1
+#define IV_RULE_ALL_31   2
+#define IV_RULE_COUNT    3
 // The rows a run saved before v1.2 plays by when its Hardcore flag is set
 // (Rogue_RuleOn). Row 8 stays out of it, so such a run keeps its EVs.
 #define RULES_HARDCORE_ROWS (RULE_NO_ITEMS | RULE_LEVEL_CAP | RULE_SET_STYLE)

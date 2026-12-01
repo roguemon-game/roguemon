@@ -765,6 +765,13 @@ struct RogueRecord *Rogue_GetRecord(void)
             record->rulesPreset = ROGUE_PRESET_NUZLOCKE;
         record->rulesBits = Rogue_PresetRules(record->rulesPreset);
     }
+    if (record->ext4Magic != ROGUE_RECORD_EXT4_MAGIC)
+    {
+        // A record from before v1.2.10 (the IVs row): RANDOM, today's game.
+        record->ext4Magic = ROGUE_RECORD_EXT4_MAGIC;
+        record->ivRule = IV_RULE_RANDOM;
+        record->spare = 0;
+    }
     // The CAP CANDY (v1.1.7) is earned from the first run: an older record
     // gets it on load, as earned before this run.
     if (!((RECORD_BITS(record, unlocks) >> UNLOCK_CAP_CANDY) & 1))
@@ -800,7 +807,9 @@ STATIC_ASSERT(offsetof(struct RogueRecord, typeBadgesAll) == 92, RogueRecordType
 STATIC_ASSERT(offsetof(struct RogueRecord, caught) == 116, RogueRecordCaughtAt116);
 STATIC_ASSERT(offsetof(struct RogueRecord, caughtShiny) == 246, RogueRecordCaughtShinyAt246);
 STATIC_ASSERT(offsetof(struct RogueRecord, ext3Magic) == 376, RogueRecordExt3At376);
-STATIC_ASSERT(sizeof(struct RogueRecord) == 380, RogueRecordSize);
+STATIC_ASSERT(offsetof(struct RogueRecord, ext4Magic) == 380, RogueRecordExt4At380);
+STATIC_ASSERT(offsetof(struct RogueRecord, ivRule) == 382, RogueRecordIvRuleAt382); // tools/roguemon/ivtest.py
+STATIC_ASSERT(sizeof(struct RogueRecord) == 384, RogueRecordSize);
 STATIC_ASSERT(NUMBER_OF_MON_TYPES <= sizeof(((struct RogueRecord *)0)->typeBadgesAll), RogueRecordTypes);
 STATIC_ASSERT(NATIONAL_DEX_COUNT < ROGUE_DEX_BYTES * 8, RogueRecordDex);
 STATIC_ASSERT(ROGUE_NUM_UNLOCKS <= 64, RogueUnlockBits);

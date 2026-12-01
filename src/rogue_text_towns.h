@@ -2079,17 +2079,22 @@ TEXT_BANK(sShopCaps,
     "Vitamins won't help your POK@MON now. A BOTTLE CAP polishes one stat to its best!",
     "PP UPS and BOTTLE CAPS! The secret of every strong POK@MON in {TOWN}!",
 );
+TEXT_BANK(sShopPP,
+    "I'm the ENERGY GURU of {TOWN}! No vitamins in a run like yours. More PP, though...",
+    "Your POK@MON are at their best already. PP UPS keep their moves going longer!",
+    "PP UPS and PP MAXES! The secret of every tireless POK@MON in {TOWN}!",
+);
 TEXT_BANK(sShopMint,
     "MINTS from the hills round {TOWN}! One sniff, and a POK@MON's nature changes.",
     "A MINT for every nature! The more BADGES you carry, the more I'll show you.",
     "MINTS, CAPSULES, PATCHES... Little things that make a POK@MON more itself.",
 );
-static const struct RogueTextBank *const sShopBanks[RSHOP_COUNT + 2] =
+static const struct RogueTextBank *const sShopBanks[RSHOP_COUNT + 3] =
 {
     [RSHOP_BATTLE] = &sShopBattle, [RSHOP_VITAMIN] = &sShopVitamin, [RSHOP_STONE] = &sShopStone, [RSHOP_BALL] = &sShopBall,
     [RSHOP_TM] = &sShopTm, [RSHOP_SEA] = &sShopSea, [RSHOP_HELD] = &sShopHeld, [RSHOP_HERB] = &sShopHerb,
     [RSHOP_TYPE] = &sShopType, [RSHOP_MINT] = &sShopMint, [RSHOP_COUNT] = &sShopBerries,
-    [RSHOP_COUNT + 1] = &sShopCaps,
+    [RSHOP_COUNT + 1] = &sShopCaps, [RSHOP_COUNT + 2] = &sShopPP,
 };
 
 // ---------------------------------------------------------------------------
@@ -3384,13 +3389,13 @@ void RogueText_FolkGift(struct RogueTextCtx *c, u8 voice, bool8 after, u16 item,
 }
 
 // The specialty counter's greeting (RSHOP_COUNT: the Hardcore berry stall,
-// RSHOP_COUNT + 1: the 0 EV vitamin counter).
+// RSHOP_COUNT + 1: the 0 EV vitamin counter, + 2: the same with IVs 31).
 void RogueText_ShopGreeting(struct RogueTextCtx *c, u8 shop, char *out, u32 size)
 {
     struct TownWho w;
     c->town = c->place;
     TownWhoOf(c, NULL, RVOICE_ANY, &w);
-    if (shop > RSHOP_COUNT + 1 || sShopBanks[shop] == NULL || !TownSayPick(c, sShopBanks[shop], &w, 0, TOWN_LOCAL, out, size))
+    if (shop > RSHOP_COUNT + 2 || sShopBanks[shop] == NULL || !TownSayPick(c, sShopBanks[shop], &w, 0, TOWN_LOCAL, out, size))
         RogueText_Say(out, size, "Welcome!", c);
 }
 

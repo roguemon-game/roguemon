@@ -936,6 +936,8 @@ void SetBoxMonIVs(struct BoxPokemon *mon, u8 fixedIV)
     SetBoxMonData(mon, MON_DATA_SPDEF_IV, &iv);
 
     SetBoxMonPerfectIVs(mon, gSpeciesInfo[species].perfectIVCount);
+    // Roguemon: the run's IVs row, ALL 0 or ALL 31.
+    Rogue_ApplyIvRule(mon);
 }
 
 void SetBoxMonPerfectIVs(struct BoxPokemon *mon, u32 numPerfect)

@@ -1304,7 +1304,7 @@ void Rogue_PrepareSpecialtyShop(void)
     if (shop == RSHOP_BATTLE && (flags & ROGUE_ITEMS_HARDCORE))
         shop = RSHOP_COUNT;
     if (shop == RSHOP_VITAMIN && (flags & ROGUE_ITEMS_NO_EVS))
-        shop = RSHOP_COUNT + 1;
+        shop = (flags & ROGUE_ITEMS_IVS_31) ? RSHOP_COUNT + 2 : RSHOP_COUNT + 1;
     {
         struct RogueTextCtx c;
         struct RogueTextState st;
@@ -2117,6 +2117,11 @@ void Rogue_PrepareFeatFolk(void)
                 return;
             }
             item = RogueGen_FeatureItem(r, feat, &qty);
+            // With every IV at 31 a BOTTLE CAP does nothing: the Family
+            // gives an ABILITY CAPSULE instead. Here, not in
+            // gen_host, which knows nothing of the run's rules.
+            if (item == ITEM_BOTTLE_CAP && Rogue_IvRule() == MAX_PER_STAT_IVS)
+                item = ITEM_ABILITY_CAPSULE;
             switch (feat)
             {
             case RFEAT_SEASHORE: earned = SlotsBeaten(ROGUE_SLOT_SEASHORE_0, ROGUE_SEASHORE_TRAINERS); break;

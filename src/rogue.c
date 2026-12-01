@@ -4502,8 +4502,8 @@ static bool32 RogueBossesHard(void)
 // five of each Elite Four member's Pokemon, as before v1.2.8-beta. Bench
 // only: 0x20 the test team with EVs (gRogueTestEvs), 0x40 League IVs 31
 // (else 28), 0x80 the test team as one that used the mint seller
-// (ApplyTestParty).
-IWRAM_DATA u8 gRogueTestHardOff = 0;
+// (ApplyTestParty), 0x100 the test team follows the IVs row.
+IWRAM_DATA u16 gRogueTestHardOff = 0;
 #define BOSSES_HARD(bit) (RogueBossesHard() && !(gRogueTestHardOff & (bit)))
 
 // A boss Pokemon's nature from its base stats: up its better
@@ -5756,6 +5756,11 @@ static void ApplyTestParty(void)
         u16 item = gRogueTestParty[i][2];
         CreateRandomMonWithIVs(&gPlayerParty[i], gRogueTestParty[i][0], gRogueTestParty[i][1], 15);
         SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &item);
+        if (gRogueTestHardOff & 0x100)
+        {
+            Rogue_ApplyIvRule(&gPlayerParty[i].box);
+            CalculateMonStats(&gPlayerParty[i]);
+        }
         // A team that used the mint seller (the bench test): a good nature
         // from a mint on each, the Ability Patch on the first.
         if (gRogueTestHardOff & 0x80)
@@ -7705,13 +7710,16 @@ void Rogue_NewGame(void)
         struct RogueRecord *record = Rogue_GetRecord();
         u32 rules = record->rulesBits & RULES_ALL;
         bool32 hardcore = (record->rulesPreset == ROGUE_PRESET_HARDCORE);
+        // The IVs row sits outside the presets: HARDCORE + ALL 0 is still a
+        // Hardcore run. DAILY REGION, RUN 0 and ENDLESS play RANDOM.
+        u32 ivRule = record->ivRule < IV_RULE_COUNT ? record->ivRule : IV_RULE_RANDOM;
         if (daily || kind != ROGUE_RUN_KIND_NORMAL)
-            rules = RULES_PRESET_NUZLOCKE, hardcore = FALSE;
+            rules = RULES_PRESET_NUZLOCKE, hardcore = FALSE, ivRule = IV_RULE_RANDOM;
         if (hardcore && !Rogue_IsUnlockEarned(UNLOCK_HARDCORE))
             rules = RULES_PRESET_NUZLOCKE, hardcore = FALSE;
         if (hardcore)
             rules = RULES_PRESET_HARDCORE;
-        Rogue_ApplyRunRules(rules, hardcore);
+        Rogue_ApplyRunRules(rules, hardcore, ivRule);
     }
     // The professor's speech built this region to show it on his map
     // (Rogue_PrepareNewRegion): it is kept when the seed and the POKeDEX mix
@@ -8995,9 +9003,39 @@ u32 Rogue_RulesPreset(u32 rules)
     return ROGUE_PRESET_CUSTOM;
 }
 
-void Rogue_ApplyRunRules(u32 rules, bool32 hardcore)
+// The IVs row: every Pokemon made in the run, the player's,
+// wild ones and trainers', gets these IVs. Both flags clear is RANDOM.
+u32 Rogue_IvRule(void)
+{
+    if (FlagGet(FLAG_ROGUE_RULE_IVS_0))
+        return 0;
+    if (FlagGet(FLAG_ROGUE_RULE_IVS_31))
+        return MAX_PER_STAT_IVS;
+    return USE_RANDOM_IVS;
+}
+
+// Called where IVs are rolled (SetBoxMonIVs) and where a trainer's are set
+// (GenerateMonFromTrainerMon); fixed IVs elsewhere stay as they are.
+void Rogue_ApplyIvRule(struct BoxPokemon *mon)
+{
+    u32 iv = Rogue_IvRule(), i;
+    if (iv >= USE_RANDOM_IVS)
+        return;
+    for (i = 0; i < NUM_STATS; i++)
+        SetBoxMonData(mon, MON_DATA_HP_IV + i, &iv);
+}
+
+void Rogue_ApplyRunRules(u32 rules, bool32 hardcore, u32 ivRule)
 {
     u32 i;
+    if (ivRule == IV_RULE_ALL_0)
+        FlagSet(FLAG_ROGUE_RULE_IVS_0);
+    else
+        FlagClear(FLAG_ROGUE_RULE_IVS_0);
+    if (ivRule == IV_RULE_ALL_31)
+        FlagSet(FLAG_ROGUE_RULE_IVS_31);
+    else
+        FlagClear(FLAG_ROGUE_RULE_IVS_31);
     for (i = 0; i < RULE_COUNT; i++)
     {
         if (rules & (1u << i))
@@ -9328,7 +9366,8 @@ void Rogue_CheckFossilTown(void)
 u8 Rogue_ItemRules(void)
 {
     return (Rogue_RuleOn(RULE_NO_ITEMS) ? ROGUE_ITEMS_HARDCORE : 0)
-         | (Rogue_RuleOn(RULE_NO_EVS) ? ROGUE_ITEMS_NO_EVS : 0);
+         | (Rogue_RuleOn(RULE_NO_EVS) ? ROGUE_ITEMS_NO_EVS : 0)
+         | (Rogue_IvRule() == MAX_PER_STAT_IVS ? ROGUE_ITEMS_IVS_31 : 0);
 }
 
 // Sets up the item for the item ball the player is facing: VAR_0x8000 and

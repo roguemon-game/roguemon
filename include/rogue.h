@@ -195,7 +195,11 @@ bool32 Rogue_IsHardcore(void);
 bool32 Rogue_RuleOn(u32 rule);
 // The rules for a run starting now (RULE_* bits): the next-run pick, NUZLOCKE
 // for the DAILY REGION. Sets the run flags.
-void Rogue_ApplyRunRules(u32 rules, bool32 hardcore);
+void Rogue_ApplyRunRules(u32 rules, bool32 hardcore, u32 ivRule);
+// The run's IVs row: 0, 31 or USE_RANDOM_IVS.
+u32 Rogue_IvRule(void);
+struct BoxPokemon;
+void Rogue_ApplyIvRule(struct BoxPokemon *mon);
 // A preset's rows (RULE_* bits); ROGUE_PRESET_CUSTOM and unknown give NUZLOCKE's.
 u32 Rogue_PresetRules(u32 preset);
 u8 Rogue_ItemRules(void); // ROGUE_ITEMS_* flags for the item ledger under this run's rules
@@ -420,6 +424,11 @@ struct RogueRecord
     u16 ext3Magic;        // ROGUE_RECORD_EXT3_MAGIC once set up (offset 376)
     u8 rulesPreset;       // the RULES pick for the next run: ROGUE_PRESET_*, or ROGUE_PRESET_CUSTOM (378)
     u8 rulesBits;         // its rows, RULE_* bits (379)
+    // Added in v1.2.10 for the IVs row. A record from before has no
+    // ext4Magic, and Rogue_GetRecord picks RANDOM.
+    u16 ext4Magic;        // ROGUE_RECORD_EXT4_MAGIC once set up (offset 380)
+    u8 ivRule;            // the IVs row for the next run: IV_RULE_* (382)
+    u8 spare;
 };
 
 #define ROGUE_LAST_DUNGEON 0x80
@@ -427,6 +436,7 @@ struct RogueRecord
 #define ROGUE_RECORD_EXT_MAGIC 0x4C47 // "GL"
 #define ROGUE_RECORD_EXT2_MAGIC 0x5453 // "ST"
 #define ROGUE_RECORD_EXT3_MAGIC 0x4C52 // "RL"
+#define ROGUE_RECORD_EXT4_MAGIC 0x5649 // "IV"
 
 struct RogueRecord *Rogue_GetRecord(void);
 // Earned and switched on in the UNLOCKS menu.

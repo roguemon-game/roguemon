@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.9-beta
+Version 1.2.10-beta
 
 ## What Roguémon is
 
@@ -90,9 +90,10 @@ After NEW RUN, the RULES screen asks **HOW DO YOU WANT TO PLAY?** It opens on yo
 
 HARDCORE adds a level cap, no items against trainers, SET style and no EVs (see "Hardcore rules"). It shows as "??? Beat the CHAMPION" until you have won once.
 
-Below the presets are the eight rules themselves. Press left or right (or A) on one to change it, and the preset turns into **CUSTOM**. Press START to play your pick, or A on a preset to play it. The rules hold for the whole run, and the run summary names them.
+Below the presets are the rules themselves. Press left or right (or A) on one to change it, and the preset turns into **CUSTOM**. Press START to play your pick, or A on a preset to play it. The rules hold for the whole run, and the run summary names them.
 
 - **Back to a Center:** the first three times your whole party faints, Prof. Birch finds you and brings you to the last Pokémon Center you used, with your team healed. He tells you how many rescues are left. The fourth time, the run is over.
+- **IVs:** RANDOM (the default), ALL 0 or ALL 31. Every Pokémon in the run gets them: yours, wild ones and every trainer, bosses too. The row sits outside the presets, so HARDCORE with ALL 0 is still a HARDCORE run. With ALL 31, Bottle Caps do nothing, so the vitamin counter in 0 EV runs sells PP Up and PP Max and the Family gives an Ability Capsule. Hidden Power takes its type from IVs: always Fighting with ALL 0, always Dark with ALL 31. The DAILY REGION, RUN 0 and ENDLESS always play RANDOM.
 - **The DAILY REGION** always plays NUZLOCKE, so everyone plays the same challenge. RUN 0 has rules of its own.
 - **Wins:** every preset counts for runs, wins, badges, legends and unlocks. The CHAMPION feat and its trainer card star need a win with first-encounter catching, fainted Pokémon gone, no Revives and no rescues (NUZLOCKE, HARDCORE, or CUSTOM with those four).
 

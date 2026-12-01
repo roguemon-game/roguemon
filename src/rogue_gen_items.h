@@ -1299,6 +1299,9 @@ static const struct ShopDef sShopFixed[][12] =
     // The vitamin counter in a 0 EV run, where vitamins do nothing: PP UP,
     // and BOTTLE CAPS from the 4th badge.
     [RSHOP_COUNT + 1] = { { ITEM_PP_UP, 0 }, { ITEM_BOTTLE_CAP, 4 } },
+    // The same in a run where every IV is 31 and BOTTLE CAPS do nothing:
+    // PP UP, and PP MAX from the 4th badge.
+    [RSHOP_COUNT + 2] = { { ITEM_PP_UP, 0 }, { ITEM_PP_MAX, 4 } },
     // The battle counter under the Hardcore rules, where X items do nothing:
     // berries a Pokemon eats in battle by itself.
     [RSHOP_COUNT]   = { { ITEM_ORAN_BERRY, 0 }, { ITEM_CHERI_BERRY, 0 }, { ITEM_CHESTO_BERRY, 0 }, { ITEM_PECHA_BERRY, 0 },
@@ -1410,7 +1413,7 @@ u32 RogueGen_SpecialtyStock(const struct RogueRegion *r, u8 place, u8 badges, u1
     if (shop == RSHOP_BATTLE && (flags & ROGUE_ITEMS_HARDCORE))
         shop = RSHOP_COUNT;
     if (shop == RSHOP_VITAMIN && (flags & ROGUE_ITEMS_NO_EVS))
-        shop = RSHOP_COUNT + 1;
+        shop = (flags & ROGUE_ITEMS_IVS_31) ? RSHOP_COUNT + 2 : RSHOP_COUNT + 1;
     if (shop == RSHOP_TM || shop == RSHOP_HELD || shop == RSHOP_TYPE)
     {
         u32 role = shop == RSHOP_TM ? RIR_TM : shop == RSHOP_HELD ? RIR_HELD : RIR_TYPE;

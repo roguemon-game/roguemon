@@ -5,6 +5,7 @@
 #include "random.h"
 #include "string_util.h"
 #include "trainer_util.h"
+#include "rogue.h"
 #include "text.h"
 
 #include "constants/battle_ai.h"
@@ -149,6 +150,8 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     }
 
     SetMonData(mon, MON_DATA_IVS, &trainerMon->iv);
+    // Roguemon: the run's IVs row, ALL 0 or ALL 31, bosses too.
+    Rogue_ApplyIvRule(&mon->box);
     CustomTrainerPartyAssignMoves(mon, trainerMon);
     SetMonData(mon, MON_DATA_HELD_ITEM, &trainerMon->heldItem);
 

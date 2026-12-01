@@ -1710,7 +1710,7 @@ static void PrintSummaryBirch(void)
     AddTextPrinterParameterized(0, FONT_NORMAL, gStringVar4, 2, 17, GetPlayerTextSpeedDelay(), NULL);
 }
 
-static const u8 *RunRulesName(void);
+static bool32 RunRulesName(u8 *dest);
 
 static void PrintSummaryRun(void)
 {
@@ -1727,9 +1727,12 @@ static void PrintSummaryRun(void)
     AddTextPrinterParameterized(0, FONT_NORMAL, won ? (Rogue_IsRun0() ? sText_Run0Over : sText_RunWon) : sText_RunLost,
                                 2, y, TEXT_SKIP_DRAW, NULL);
     // Casual mode: the run's rules, unless NUZLOCKE (today's game).
-    if (RunRulesName() != NULL)
-        AddTextPrinterParameterized(0, FONT_SMALL, RunRulesName(),
-                                    GetStringRightAlignXOffset(FONT_SMALL, RunRulesName(), 26 * 8) - 4, y + 2, TEXT_SKIP_DRAW, NULL);
+    {
+        u8 rulesName[24];
+        if (RunRulesName(rulesName))
+            AddTextPrinterParameterized(0, FONT_SMALL, rulesName,
+                                        GetStringRightAlignXOffset(FONT_SMALL, rulesName, 26 * 8) - 4, y + 2, TEXT_SKIP_DRAW, NULL);
+    }
     y += 18;
 
     // The run code a friend types to play this region, left in
@@ -2725,11 +2728,14 @@ void CB2_RogueUnlocks(void)
 // ---------------------------------------------------------------------------
 // RULES (casual mode): after NEW RUN, how the run plays. Four presets
 // on top, the eight rows under them; changing a row makes the pick CUSTOM.
+// Row 9, IVs, sits outside the presets: it never makes the pick
+// CUSTOM, and picking a preset keeps it.
 // It opens on the last pick, so a returning player presses A once. Its state
 // is allocated when it opens (no EWRAM of its own).
 
 #define RULES_PRESET_ROWS 4
-#define RULES_ROWS (RULES_PRESET_ROWS + RULE_COUNT)
+#define RULES_IV_ROW (RULES_PRESET_ROWS + RULE_COUNT)
+#define RULES_ROWS (RULES_IV_ROW + 1)
 
 struct RulesScreen
 {
@@ -2737,6 +2743,7 @@ struct RulesScreen
     u8 arrowTask;
     u8 preset;   // ROGUE_PRESET_* or ROGUE_PRESET_CUSTOM
     u8 rules;    // RULE_* bits
+    u8 ivRule;   // IV_RULE_*
     u16 scroll;
 };
 
@@ -2782,6 +2789,10 @@ static const u8 *const sRuleInfo[RULE_COUNT] = {
     COMPOUND_STRING("SET: no switching after a foe faints."),
     COMPOUND_STRING("NONE: POKéMON gain no EVs. The\nVITAMIN counter sells BOTTLE CAPS."),
 };
+static const u8 *const sIvRuleValues[IV_RULE_COUNT] = {
+    COMPOUND_STRING("RANDOM"), COMPOUND_STRING("ALL 0"), COMPOUND_STRING("ALL 31"),
+};
+static const u8 sText_IvRuleInfo[] = _("ALL 0 / ALL 31: every POKéMON, yours,\nwild and trainers', has these IVs.");
 static const u8 sText_RulesLocked[] = _("??? Beat the CHAMPION");
 static const u8 sText_RulesCustom[] = _("CUSTOM");
 static const u8 sText_RulesHelp[] = _("A: play  {LEFT_ARROW}{RIGHT_ARROW}: change  B: back");
@@ -2791,9 +2802,26 @@ static struct RulesScreen *GetRulesScreen(u8 taskId)
     return (struct RulesScreen *)GetWordTaskArg(taskId, tScreen);
 }
 
-// The rules of the run just played, by its flags: EASY, ONE LIFE, HARDCORE
-// or CUSTOM; NULL for NUZLOCKE.
-static const u8 *RunRulesName(void)
+// The rules of the run just played, by its flags, into dest: EASY, ONE
+// LIFE, HARDCORE or CUSTOM, then " IV 0" or " IV 31"; FALSE for NUZLOCKE
+// with random IVs (today's game).
+static const u8 *RunRulesPresetName(void);
+static bool32 RunRulesName(u8 *dest)
+{
+    const u8 *name = RunRulesPresetName();
+    u32 iv = Rogue_IvRule();
+    *dest = EOS;
+    if (name == NULL && iv >= USE_RANDOM_IVS)
+        return FALSE;
+    dest = StringCopy(dest, name != NULL ? name : sRulesPresetNames[ROGUE_PRESET_NUZLOCKE]);
+    if (iv == 0)
+        StringCopy(dest, COMPOUND_STRING(" IV 0"));
+    else if (iv == MAX_PER_STAT_IVS)
+        StringCopy(dest, COMPOUND_STRING(" IV 31"));
+    return TRUE;
+}
+
+static const u8 *RunRulesPresetName(void)
 {
     u32 i, rules = 0, preset;
     for (i = 0; i < RULE_COUNT; i++)
@@ -2845,6 +2873,13 @@ static void PrintRulesRow(struct RulesScreen *screen, u32 row, u32 index)
         if (preset == screen->preset)
             AddTextPrinterParameterized3(UWIN_LIST, FONT_NORMAL, 186, y, sTextColor_On, TEXT_SKIP_DRAW, sText_On);
     }
+    else if (index == RULES_IV_ROW)
+    {
+        const u8 *value = sIvRuleValues[screen->ivRule];
+        AddTextPrinterParameterized3(UWIN_LIST, FONT_NORMAL, 10, y, sTextColor_Row, TEXT_SKIP_DRAW, COMPOUND_STRING("IVs"));
+        AddTextPrinterParameterized3(UWIN_LIST, FONT_NARROW, GetStringRightAlignXOffset(FONT_NARROW, value, 28 * 8) - 6, y,
+                                     screen->ivRule != IV_RULE_RANDOM ? sTextColor_On : sTextColor_Row, TEXT_SKIP_DRAW, value);
+    }
     else
     {
         u32 rule = index - RULES_PRESET_ROWS;
@@ -2875,6 +2910,10 @@ static void PrintRulesInfo(struct RulesScreen *screen)
         info = RulesPresetOpen(preset) ? sRulesPresetInfo[preset]
              : COMPOUND_STRING("Become CHAMPION to open HARDCORE.");
     }
+    else if (screen->cursor == RULES_IV_ROW)
+    {
+        info = sText_IvRuleInfo;
+    }
     else
     {
         info = sRuleInfo[screen->cursor - RULES_PRESET_ROWS];
@@ -2904,10 +2943,11 @@ static void Task_RulesExit(u8 taskId)
     if (go)
     {
         struct RogueRecord *record = Rogue_GetRecord();
-        if (record->rulesPreset != screen->preset || record->rulesBits != screen->rules)
+        if (record->rulesPreset != screen->preset || record->rulesBits != screen->rules || record->ivRule != screen->ivRule)
         {
             record->rulesPreset = screen->preset;
             record->rulesBits = screen->rules;
+            record->ivRule = screen->ivRule;
             // Kept by saving now only when a game is saved already. On a
             // brand-new file a save here would write a half-made game that
             // shows CONTINUE RUN and hangs; the new run's
@@ -2938,6 +2978,18 @@ static void Task_RulesInput(u8 taskId)
     {
         screen->cursor++;
         moved = TRUE;
+    }
+    else if (screen->cursor == RULES_IV_ROW && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
+    {
+        // Three values: RIGHT and A step forward, LEFT back. The preset
+        // stays as it is.
+        PlaySE(SE_SELECT);
+        if (JOY_NEW(DPAD_LEFT))
+            screen->ivRule = (screen->ivRule + IV_RULE_COUNT - 1) % IV_RULE_COUNT;
+        else
+            screen->ivRule = (screen->ivRule + 1) % IV_RULE_COUNT;
+        PrintRulesList(screen);
+        return;
     }
     else if (screen->cursor >= RULES_PRESET_ROWS && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
     {
@@ -3015,6 +3067,7 @@ void CB2_RogueRules(void)
     // The last pick; HARDCORE only once it is earned. A preset opens with its
     // rows of today (a HARDCORE pick saved before v1.2.8 gets row 8).
     screen->rules = record->rulesBits & RULES_ALL;
+    screen->ivRule = record->ivRule < IV_RULE_COUNT ? record->ivRule : IV_RULE_RANDOM;
     if (record->rulesPreset < ROGUE_PRESET_COUNT)
         screen->rules = Rogue_PresetRules(record->rulesPreset);
     RulesChanged(screen);
