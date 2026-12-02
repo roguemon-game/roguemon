@@ -2206,6 +2206,22 @@ static bool32 IsTypeUpgrade(u32 unlock)
     return unlock == UNLOCK_TYPE_CHARM || unlock == UNLOCK_HIDDEN_ABILITY || unlock == UNLOCK_EGG_MOVE;
 }
 
+// The starters' first types that earned a type's upgrade, most badges first.
+static u32 GetUpgradeTypes(u32 unlock, u8 *types)
+{
+    static const u8 sBadges[] = { [UNLOCK_TYPE_CHARM] = ROGUE_TYPE_CHARM_BADGES, [UNLOCK_HIDDEN_ABILITY] = ROGUE_HIDDEN_ABILITY_BADGES, [UNLOCK_EGG_MOVE] = ROGUE_EGG_MOVE_BADGES };
+    u32 n = 0, j, type;
+    for (type = 0; type < NUMBER_OF_MON_TYPES; type++)
+    {
+        if (Rogue_GetTypeBadges(type) < sBadges[unlock] || sTypeShort[type] == NULL)
+            continue;
+        for (j = n++; j > 0 && Rogue_GetTypeBadges(types[j - 1]) < Rogue_GetTypeBadges(type); j--)
+            types[j] = types[j - 1];
+        types[j] = type;
+    }
+    return n;
+}
+
 static u32 TabRows(u32 tab)
 {
     if (tab == TAB_FEATS)
@@ -2292,20 +2308,12 @@ static void PrintUnlockRow(struct UnlocksScreen *screen, u32 row, u32 index)
     }
     AddTextPrinterParameterized3(UWIN_LIST, FONT_NORMAL, 10, y, sTextColor_Row, TEXT_SKIP_DRAW, Rogue_GetUnlockName(unlock));
     // A type's upgrade belongs to the starters' first types that earned it:
-    // the three with the most badges, or two and how many more.
+    // the three with the most badges, or two and how many more. The info
+    // box names them all.
     if (IsTypeUpgrade(unlock))
     {
-        static const u8 sBadges[] = { [UNLOCK_TYPE_CHARM] = ROGUE_TYPE_CHARM_BADGES, [UNLOCK_HIDDEN_ABILITY] = ROGUE_HIDDEN_ABILITY_BADGES, [UNLOCK_EGG_MOVE] = ROGUE_EGG_MOVE_BADGES };
         u8 types[NUMBER_OF_MON_TYPES];
-        u32 n = 0, i, j, type;
-        for (type = 0; type < NUMBER_OF_MON_TYPES; type++)
-        {
-            if (Rogue_GetTypeBadges(type) < sBadges[unlock] || sTypeShort[type] == NULL)
-                continue;
-            for (j = n++; j > 0 && Rogue_GetTypeBadges(types[j - 1]) < Rogue_GetTypeBadges(type); j--)
-                types[j] = types[j - 1];
-            types[j] = type;
-        }
+        u32 n = GetUpgradeTypes(unlock, types), i;
         for (i = 0; i < n && i < 3; i++)
         {
             if (i == 2 && n > 3)
@@ -2460,8 +2468,78 @@ static void PrintUnlocksList(struct UnlocksScreen *screen)
 // A line in the narrow font if it does not fit.
 static void PrintInfoLine(const u8 *str, u32 y, const u8 *colors)
 {
-    u32 font = GetStringWidth(FONT_NORMAL, str, 0) <= 28 * 8 - 4 ? FONT_NORMAL : FONT_NARROW;
-    AddTextPrinterParameterized3(UWIN_INFO, font, 2, y, colors, TEXT_SKIP_DRAW, str);
+    static const u8 sFonts[] = { FONT_NORMAL, FONT_NARROW, FONT_NARROWER, FONT_SMALL_NARROWER };
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sFonts) - 1 && GetStringWidth(sFonts[i], str, 0) > 28 * 8 - 4; i++)
+        ;
+    AddTextPrinterParameterized3(UWIN_INFO, sFonts[i], 2, y, colors, TEXT_SKIP_DRAW, str);
+}
+
+// Types as "GHOST, FIRE, GRASS", or "GHO FIR GRS" if not full.
+static u8 *AppendTypeNames(u8 *str, const u8 *types, u32 n, bool32 full)
+{
+    u32 i;
+    for (i = 0; i < n; i++)
+    {
+        if (i > 0)
+        {
+            if (full)
+                *str++ = CHAR_COMMA;
+            *str++ = CHAR_SPACE;
+        }
+        if (full)
+        {
+            const u8 *name = gTypesInfo[types[i]].name;
+            for (; *name != EOS; name++)
+                *str++ = (*name >= CHAR_a && *name <= CHAR_z) ? *name - CHAR_a + CHAR_A : *name;
+        }
+        else
+        {
+            str = StringCopy(str, sTypeShort[types[i]]);
+        }
+    }
+    *str = EOS;
+    return str;
+}
+
+// An earned type upgrade: what it gives and that only a starter's first
+// type counts, then every type that has it. A list too long for the box
+// names the types missing instead ("ALL TYPES BUT DRAGON").
+static void PrintTypeUpgradeInfo(u32 unlock)
+{
+    static const u8 *const sWhat[] =
+    {
+        [UNLOCK_TYPE_CHARM] = COMPOUND_STRING("A type item for a starter whose 1st type is:"),
+        [UNLOCK_HIDDEN_ABILITY] = COMPOUND_STRING("Hidden ability for a starter whose 1st type is:"),
+        [UNLOCK_EGG_MOVE] = COMPOUND_STRING("An egg move for a starter whose 1st type is:"),
+    };
+    u8 types[NUMBER_OF_MON_TYPES], missing[NUMBER_OF_MON_TYPES];
+    u32 n = GetUpgradeTypes(unlock, types), m = 0, i, type, tries;
+    u8 *str;
+
+    for (type = 0; type < NUMBER_OF_MON_TYPES; type++)
+    {
+        for (i = 0; i < n && types[i] != type; i++)
+            ;
+        if (i == n && sTypeShort[type] != NULL)
+            missing[m++] = type;
+    }
+    PrintInfoLine(sWhat[unlock], 1, sTextColor_Row);
+    for (tries = 0; tries < 4; tries++)
+    {
+        if (tries < 2)
+        {
+            AppendTypeNames(gStringVar4, types, n, tries == 0);
+        }
+        else
+        {
+            str = StringCopy(gStringVar4, m ? COMPOUND_STRING("ALL TYPES BUT ") : COMPOUND_STRING("ALL TYPES"));
+            AppendTypeNames(str, missing, m, tries == 2);
+        }
+        if (GetStringWidth(FONT_SMALL_NARROWER, gStringVar4, 0) <= 28 * 8 - 4)
+            break;
+    }
+    PrintInfoLine(gStringVar4, 17, sTextColor_On);
 }
 
 static void PrintFeatInfo(u32 feat)
@@ -2560,6 +2638,10 @@ static void PrintUnlockInfo(struct UnlocksScreen *screen)
             PrintInfoLine(Rogue_GetDexChoice() == ROGUE_MIX_CLASSIC ? sText_DexSwitch2 : sText_DexGlobalHint, 17, sTextColor_RowDim);
         else
             PrintInfoLine(sText_DexSwitch, 17, sTextColor_RowDim);
+    }
+    else if (IsTypeUpgrade(unlock) && Rogue_IsUnlockEarned(unlock))
+    {
+        PrintTypeUpgradeInfo(unlock);
     }
     else
     {

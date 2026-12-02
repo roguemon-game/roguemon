@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.10-beta
+Version 1.2.11-beta
 
 ## What Roguémon is
 
@@ -203,7 +203,7 @@ A legend's level is set when you meet it, from the badges you hold, so it is nev
 
 ### People
 
-- **Your rival** is Prof. Birch's kid (May or Brendan, whichever you are not). They battle you four times, the last at the foot of Victory Road. After the second battle they give you a DOWSING MACHINE for hidden items.
+- **Your rival** is Prof. Birch's kid (May or Brendan, whichever you are not). They battle you four times, the last at the foot of Victory Road. After the second battle they give you a DOWSING MACHINE for hidden items. From the second battle on, your rival fights like a gym leader: their starter is an ace with a Sitrus Berry, and their level sits between the gyms around them. Until you beat them, your rival is the level cap and the CAP CANDY's target. Walk past them to the next gym's town and the cap moves on; if you go back, they fight at the new cap.
 - **Gym leaders** come from a pool of 32: Roguémon's own eight leaders, Emerald's gym leaders and Elite Four, and FireRed and LeafGreen's gym leaders and Elite Four. Each run picks twelve with different types: eight lead gyms and four sit in the Elite Four.
 - **Villain teams:** a region has one, two or three of TEAM AQUA, TEAM MAGMA and TEAM ROCKET. The main team blocks a town on the main road. Clear their hideout under that town and beat their admin to open the way.
 - **A traveler** waits by POKéMON CENTER doors in some towns. Talk to them. On your second meeting they give you a gift.
@@ -220,7 +220,7 @@ There are no level caps in a normal run.
 - **Optional dungeons** follow the badges you hold when you enter, so they stay a fair fight whenever you visit.
 - Wild Pokémon sit a few levels below the trainers around them, and further below late in the run.
 - **Your whole party shares EXP** from every battle, so your bench keeps up.
-- **The CAP CANDY.** Every starting kit has one, in Key Items. Use it on a Pokémon outside battle and it levels up to the next gym leader's ace level in one go, learning moves and evolving as with Rare Candies. It never goes further: at or above that level it says "It's ready for" the leader. After the eighth badge it follows the Elite Four and then the Champion. It is kept after use. Switch it off under UNLOCKS if you'd rather grind.
+- **The CAP CANDY.** Every starting kit has one, in Key Items. Use it on a Pokémon outside battle and it levels up to the next gym leader's ace level in one go, learning moves and evolving as with Rare Candies. It never goes further: at or above that level it says "It's ready for" the leader. While your rival waits ahead after the third or sixth badge, or at the foot of Victory Road, it stops at their level instead. After the eighth badge it follows the Elite Four and then the Champion. It is kept after use. Switch it off under UNLOCKS if you'd rather grind.
 
 Battles use pokeemerald-expansion's modern rules and moves, including the Fairy type.
 
@@ -228,7 +228,7 @@ Battles use pokeemerald-expansion's modern rules and moves, including the Fairy 
 
 Once you become Champion, you can pick **HARDCORE** on the RULES screen. Its four extra rules can also be picked one by one as CUSTOM.
 
-- **Level cap:** no Pokémon can gain EXP or use a Rare Candy past the next gym leader's ace level. After eight badges, the cap follows each Elite Four member's ace and then the Champion's.
+- **Level cap:** no Pokémon can gain EXP or use a Rare Candy past the next gym leader's ace level. After the third and sixth badges, and at the foot of Victory Road, your rival's level is the cap until you beat them. After eight badges, the cap follows each Elite Four member's ace and then the Champion's.
 - **No items in battle.** You can still throw Poké Balls in wild battles.
 - **SET battle style** only.
 - **No EVs.** Pokémon gain no EVs from battles, and vitamins do nothing. A run saved before v1.2.8 keeps gaining EVs until it ends.

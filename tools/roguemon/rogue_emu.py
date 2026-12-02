@@ -17,6 +17,7 @@ import struct
 import subprocess
 import tempfile
 import fcntl
+import hashlib
 import shutil
 from collections import deque
 
@@ -33,9 +34,14 @@ def toolchain_cached(build, name, compute, pack=lambda v: v, unpack=lambda v: v)
     and probes compiled against the headers), kept in BUILD/toolcache when
     BUILD is a snapshot (ROGUE_BUILD, not the repo), so a snapshot copied to a
     machine without the toolchain still plays. The first run on the snapshot
-    where the toolchain is fills the cache."""
+    where the toolchain is fills the cache. The cache names the ELF it was
+    made from (toolcache/elf.sha1): where the toolchain is, a cache without
+    that file or from another ELF is made again, as a snapshot rebuilt in
+    place kept its old symbols and the bot read the wrong addresses."""
     snapshot = build and os.path.abspath(build) != ROOT
     path = os.path.join(build, 'toolcache', name + '.json') if snapshot else None
+    if path and os.path.exists(NM) and os.path.isdir(os.path.dirname(path)):
+        toolcache_fresh(build)
     if path and os.path.exists(path):
         with open(path) as f:
             return unpack(json.load(f))
@@ -56,7 +62,48 @@ def toolchain_cached(build, name, compute, pack=lambda v: v, unpack=lambda v: v)
             if os.path.exists(tmp):
                 os.unlink(tmp)
             raise
+        mark_toolcache(build)
     return value
+
+
+_elf_sha1 = {}
+
+
+def elf_sha1(build):
+    path = os.path.join(build, 'pokeemerald.elf')
+    if path not in _elf_sha1:
+        h = hashlib.sha1()
+        with open(path, 'rb') as f:
+            for block in iter(lambda: f.read(1 << 20), b''):
+                h.update(block)
+        _elf_sha1[path] = h.hexdigest()
+    return _elf_sha1[path]
+
+
+def toolcache_fresh(build):
+    """True if BUILD/toolcache was made from this ELF. A stale cache is
+    emptied, so every entry is made again from the new ELF."""
+    folder = os.path.join(build, 'toolcache')
+    mark = os.path.join(folder, 'elf.sha1')
+    if os.path.exists(mark) and open(mark).read().strip() == elf_sha1(build):
+        return True
+    for entry in os.listdir(folder):
+        if entry.endswith('.json'):
+            try:
+                os.unlink(os.path.join(folder, entry))
+            except FileNotFoundError:
+                pass    # another lane emptied it first
+    if os.path.exists(mark):
+        os.unlink(mark)
+    return False
+
+
+def mark_toolcache(build):
+    folder = os.path.join(build, 'toolcache')
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix='.elf.', suffix='.tmp')
+    with os.fdopen(fd, 'w') as f:
+        f.write(elf_sha1(build) + '\n')
+    os.replace(tmp, os.path.join(folder, 'elf.sha1'))
 
 LTO_SUFFIX = re.compile(r'\.lto_priv\.\d+$')
 

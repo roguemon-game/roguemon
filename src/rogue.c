@@ -4741,22 +4741,83 @@ static u16 WildOfTier(u32 *rng, u32 tier)
 // starter alone. Levels are in the region's curve.
 static const u8 sRivalSizes[4] = { 1, 3, 4, 5 };
 
+// A rival battle's level before anything is won out of order. The rival
+// stands between two gyms and is the level cap until she is beaten
+// (Rogue_GetLevelCap): the
+// second battle halfway from the third gym's ace to the fourth's, the third
+// halfway from the sixth's to the seventh's, each with the region's roll of
+// 0 or 1 (kept from rivalLevel), always under the next gym's ace; the last
+// two under the first ELITE FOUR member. RUN 0's Previous Player keeps the
+// region's rivalLevel.
+static u32 RivalBaseLevel(u32 battle)
+{
+    u32 level;
+    switch (battle & 3)
+    {
+    case 1:
+        level = (sRegion.aceLevel[2] + sRegion.aceLevel[3]) / 2 + (sRegion.rivalLevel[1] - sRegion.aceLevel[2]);
+        return min(level, (u32)sRegion.aceLevel[3] - 1);
+    case 2:
+        level = (sRegion.aceLevel[5] + sRegion.aceLevel[6]) / 2 + (sRegion.rivalLevel[2] - sRegion.aceLevel[5]);
+        return min(level, (u32)sRegion.aceLevel[6] - 1);
+    case 3:
+        return sRegion.rivalLevel[3] + 2;
+    }
+    return sRegion.rivalLevel[0];
+}
+
+// TRUE once the player has gone past a rival battle without winning it:
+// reached the town of the gym after her (the fourth for the second battle,
+// the seventh for the third) or the League at the summit (the last). Read
+// from the region map's visited flags, so it needs no new saved state.
+static bool32 RivalPassed(u32 battle)
+{
+    u32 i, gym;
+    if (battle == 3)
+        return sRegion.summit < sRegion.nPlaces && FlagGet(FLAG_ROGUE_VISITED_0 + sRegion.summit);
+    if (battle == 0)
+        return FALSE;
+    gym = battle == 1 ? 3 : 6;
+    for (i = 0; i < sRegion.nPlaces; i++)
+    {
+        if (sRegion.places[i].kind == RPLACE_TOWN && sRegion.places[i].gym == gym)
+            return FlagGet(FLAG_ROGUE_VISITED_0 + i);
+    }
+    return FALSE;
+}
+
+// The rival battle that is the level cap now, or -1: the second after three
+// BADGES, the third after six and the last at the foot of VICTORY ROAD,
+// each until it is won or gone past (RivalPassed: a player who walked by
+// her is not held at her level up to the next gym). Never in RUN 0.
+static s32 CapRivalBattle(u32 badges, u32 e4)
+{
+    s32 battle = badges == 3 ? 1 : badges == 6 ? 2 : (badges == ROGUE_NUM_GYMS && e4 == 0) ? 3 : -1;
+    if (battle < 0 || Rogue_IsRun0() || FlagGet(FLAG_ROGUE_RIVAL_1 + battle) || RivalPassed(battle))
+        return -1;
+    return battle;
+}
+
 // A rival battle's level. One met after a later one was won (the second
 // battle skipped, then found after the third) comes at the level of the
 // next battle not yet won, or the level cap if that is lower or all are
 // won (Discord, Nov 25: a level 22 rival met with a level 40 team).
 static u32 RivalLevel(u32 battle)
 {
-    u32 level = sRegion.rivalLevel[battle], next = 0, b;
+    u32 level = RivalBaseLevel(battle), next = 0, b;
     for (b = 3; b > battle; b--)
     {
         if (FlagGet(FLAG_ROGUE_RIVAL_1 + b))
         {
-            next = b < 3 ? sRegion.rivalLevel[b + 1] : 0xFF;
+            next = b < 3 ? RivalBaseLevel(b + 1) : 0xFF;
             break;
         }
     }
     if (next > Rogue_GetLevelCap())
+        next = Rogue_GetLevelCap();
+    // Gone past and met on the way back: at the level cap she no longer
+    // holds, so the way back to her is a real fight.
+    if (!Rogue_IsRun0() && RivalPassed(battle) && Rogue_GetLevelCap() > next)
         next = Rogue_GetLevelCap();
     return next > level ? next : level;
 }
@@ -5892,15 +5953,18 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
                 u16 species = (i == 1 && battle >= 1) ? sFishSpecies[battle >= 2][RogueRng_Range(&rng, FISH_SPECIES)]
                                                        : WildOfTier(&rng, battle * 3 + i);
                 // IVs as Emerald's rival teams have them, low for the
-                // catches and rising with each battle.
-                // The third battle's catches stand two levels lower still,
-                // as Emerald's Route 119 rival is a soft fight.
-                SetPartyMon(i, species, level - (battle == 2 ? 5 : 3) + i / 2, battle * 6, battle >= 2);
+                // catches and rising with each battle. From the second
+                // battle the catches stand as a leader's do under the ace
+                // (LeaderSlotLevel), not 3 to 5 levels under.
+                SetPartyMon(i, species, battle == 0 ? level - 3 + i / 2 : LeaderSlotLevel(i, size, level), battle * 6,
+                            battle >= 2);
             } while (++tries < 20 && PartyHasSpecies(i, sTrainerParty[i].species));
         }
         if (second != SPECIES_NONE && size >= 2)
             SetPartyMon(0, second, level - 2, 6 + battle * 6, FALSE);
-        SetPartyMon(size - 1, starter, level, 6 + battle * 6, FALSE);
+        // Her partner is her ace, raised as a leader's: from the
+        // second battle a leader's IVs (16, then 20).
+        SetPartyMon(size - 1, starter, level, battle == 0 ? 6 : battle == 1 ? 16 : 20, FALSE);
         // The partner is the same POKeMON every battle: one gender for the
         // run (as its species allows), and it comes out last.
         sTrainerParty[size - 1].gender = RivalPartnerGender(sTrainerParty[size - 1].species);
@@ -5916,15 +5980,23 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
             for (k = 0; learnset[k].move != LEVEL_UP_MOVE_END && learnset[k].level <= 1 && n < MAX_MON_MOVES; k++)
                 sTrainerParty[size - 1].moves[n++] = learnset[k].move;
         }
-        // The second battle is Emerald's Route 110 rival: no items. From
-        // the third on the rival thinks ahead and has a Potion; only the
-        // last one's starter holds a Sitrus Berry, with a Hyper Potion.
+        // From the second battle she is a boss between two gyms, like the
+        // leaders around her: her ace holds a Sitrus Berry, she
+        // has a Super Potion (a Hyper Potion from the third) and thinks
+        // ahead. From the third, as the sixth gym on: the ace's nature and
+        // held items in Hardcore (a Mega Stone with the MEGA RING) and the
+        // boss sets.
+        if (battle >= 1)
+        {
+            sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
+            sTrainer.items[0] = battle >= 2 ? ITEM_HYPER_POTION : ITEM_SUPER_POTION;
+            sTrainer.aiFlags = AI_FLAG_BASIC_TRAINER | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_ACE_POKEMON;
+        }
         if (battle >= 2)
         {
-            if (battle >= 3)
-                sTrainerParty[size - 1].heldItem = ITEM_SITRUS_BERRY;
-            sTrainer.items[0] = battle >= 3 ? ITEM_HYPER_POTION : ITEM_SUPER_POTION;
-            sTrainer.aiFlags = AI_FLAG_BASIC_TRAINER | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_ACE_POKEMON;
+            HardenBossTeam(size, FALSE, FALSE);
+            GiveBossItems(size, FALSE);
+            GiveBossSets(size, &rng, FALSE);
         }
         sTrainer.trainerClass = TRAINER_CLASS_RIVAL;
         sTrainer.encounterMusic = TRAINER_ENCOUNTER_MUSIC_MALE;
@@ -9054,14 +9126,19 @@ void Rogue_ApplyRunRules(u32 rules, bool32 hardcore, u32 ivRule)
 }
 
 // The level cap: the next gym leader's ace, then each Elite Four member's
-// and the Champion's.
+// and the Champion's; before them, the rival's level while a rival battle on
+// the way is not yet won (CapRivalBattle).
 u32 Rogue_GetLevelCap(void)
 {
     u32 progress = VarGet(VAR_ROGUE_PROGRESS);
     u32 badges = progress < ROGUE_PROGRESS_BADGE_1 ? 0 : progress - ROGUE_PROGRESS_BADGE_1 + 1;
     u32 e4 = VarGet(VAR_ROGUE_E4);
+    s32 rival;
 
     EnsureRegion();
+    rival = CapRivalBattle(badges, e4);
+    if (rival >= 0)
+        return RivalBaseLevel(rival);
     if (badges < ROGUE_NUM_GYMS)
         return sRegion.aceLevel[badges];
     if (e4 < ROGUE_NUM_E4)
@@ -9076,7 +9153,10 @@ void Rogue_BufferCapBossName(u8 *dest)
     u32 progress = VarGet(VAR_ROGUE_PROGRESS);
     u32 badges = progress < ROGUE_PROGRESS_BADGE_1 ? 0 : progress - ROGUE_PROGRESS_BADGE_1 + 1;
 
-    if (badges < ROGUE_NUM_GYMS)
+    EnsureRegion();
+    if (CapRivalBattle(badges, VarGet(VAR_ROGUE_E4)) >= 0)
+        StringCopy(dest, gSaveBlock2Ptr->playerGender == MALE ? sText_May : sText_Brendan);
+    else if (badges < ROGUE_NUM_GYMS)
         StringCopy(dest, Rogue_GetGymLeaderName(badges));
     else if (VarGet(VAR_ROGUE_E4) < ROGUE_NUM_E4)
         StringCopy(dest, COMPOUND_STRING("the ELITE FOUR"));
