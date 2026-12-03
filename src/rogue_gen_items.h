@@ -870,7 +870,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
     // Gift houses, then townsfolk.
     for (i = 0; i < r->nTowns; i++)
     {
-        u32 place = r->towns[i], rng = RogueRng_Hash(r->seed, 17300 + i);
+        u32 place = r->towns[i], rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17300 + i);
         u8 qty = 1;
         s32 g;
         if (place == r->summit)
@@ -886,7 +886,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
     }
     for (i = 0; i < r->nTowns; i++)
     {
-        u32 place = r->towns[i], rng = RogueRng_Hash(r->seed, 17400 + i);
+        u32 place = r->towns[i], rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17400 + i);
         u8 qty = 1;
         s32 g;
         if (!RogueGen_HasFolkGift(r, i))
@@ -927,7 +927,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
             taste = TASTE_SIDE;
         for (k = 0; k < p->nItems; k++)
         {
-            u32 rng = RogueRng_Hash(r->seed, 17500 + p->itemBase + k);
+            u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17500 + p->itemBase + k);
             Hand(&l, q, RITEMS_BALL, p->itemBase + k, DrawTaste(&l, taste, stage, &rng), ITEM_POTION, 0, stage, taste);
             if (q->found && !q->sink)
                 return;
@@ -960,7 +960,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
             newTMFind = -1;
         for (k = d->itemBase; k < (u32)d->itemBase + d->nItems; k++)
         {
-            u32 rng = RogueRng_Hash(r->seed, 17500 + k), floor, stage, taste = TASTE_FLOOR;
+            u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17500 + k), floor, stage, taste = TASTE_FLOOR;
             s32 en = -1;
             u8 qty = 0;
             // (A camp is no item; a cabin key and a Voltorb ball neither.)
@@ -1033,7 +1033,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
                 // same as before.
                 if ((s32)k == newTMFind)
                 {
-                    u32 tmRng = RogueRng_Hash(r->seed, 17960 + i);
+                    u32 tmRng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17960 + i);
                     s32 tmE = DrawList(&l, sFloorNewTMs[kind], 4, 8, &tmRng);
                     if (tmE >= 0)
                     {
@@ -1055,7 +1055,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
         u32 n = RogueGen_HiddenCount(r, i), stage = PlaceStage(r, i);
         for (k = 0; k < n && nHidden < ROGUE_MAX_HIDDEN; k++, nHidden++)
         {
-            u32 rng = RogueRng_Hash(r->seed, 17700 + nHidden);
+            u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17700 + nHidden);
             Hand(&l, q, RITEMS_HIDDEN, nHidden, DrawTaste(&l, TASTE_HIDDEN, stage, &rng), ITEM_POTION, 0, stage, TASTE_HIDDEN);
             if (q->found && !q->sink)
                 return;
@@ -1066,7 +1066,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
     {
         static const u16 sRivalGifts[] = { ITEM_LEFTOVERS, ITEM_LIFE_ORB, ITEM_CHOICE_SCARF, ITEM_EXPERT_BELT, ITEM_SHELL_BELL,
                                            ITEM_SCOPE_LENS, ITEM_QUICK_CLAW, ITEM_FOCUS_BAND, ITEM_ASSAULT_VEST, ITEM_LUCKY_EGG };
-        u32 rng = RogueRng_Hash(r->seed, 9430);
+        u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 9430);
         s32 en = DrawList(&l, sRivalGifts, 8, 8, &rng);
         if (en < 0)
             en = DrawList(&l, sRivalGifts + 8, 2, 8, &rng);
@@ -1076,7 +1076,7 @@ static void RunLedger(const struct RogueRegion *r, struct LedgerQuery *q, u8 fla
     // nothing else changes: a find a stretch ahead of the far end's.
     if (RogueGen_TunnelHidden(r) < ROGUE_MAX_HIDDEN)
     {
-        u32 rng = RogueRng_Hash(r->seed, 9440), stage = PlaceStage(r, r->dungeons[r->tunnel].exit) + 1;
+        u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 9440), stage = PlaceStage(r, r->dungeons[r->tunnel].exit) + 1;
         if (stage > 8)
             stage = 8;
         Hand(&l, q, RITEMS_HIDDEN, RogueGen_TunnelHidden(r), DrawTaste(&l, TASTE_HIDDEN, stage, &rng), ITEM_POTION, 0, stage, TASTE_HIDDEN);
@@ -1195,7 +1195,7 @@ u16 RogueGen_GymTM(const struct RogueRegion *r, u8 gym, u8 type)
 {
     u16 ok[16], hms[4];
     u32 nHM = 0;
-    u32 i, n = 0, rng = RogueRng_Hash(r->seed, 17800 + gym);
+    u32 i, n = 0, rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17800 + gym);
     s32 lowest = -1;
     for (i = 0; i < NUM_CATALOGUE && n < 12; i++)
     {
@@ -1355,7 +1355,7 @@ static const u16 sMintsLast[] = { ITEM_LONELY_MINT, ITEM_NAUGHTY_MINT, ITEM_LAX_
 
 u32 RogueGen_MintStock(const struct RogueRegion *r, u8 place, u8 badges, u16 *out, u32 max)
 {
-    u32 n = 0, want, i, tries, rng = RogueRng_Hash(r->seed, 26300 + place);
+    u32 n = 0, want, i, tries, rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 26300 + place);
     u32 nPool = (sizeof(sMintsPlain) / sizeof(sMintsPlain[0])) + (badges >= 8 ? (sizeof(sMintsLast) / sizeof(sMintsLast[0])) : 0);
     if (max > 0)
         out[0] = ITEM_NONE;
@@ -1417,7 +1417,7 @@ u32 RogueGen_SpecialtyStock(const struct RogueRegion *r, u8 place, u8 badges, u1
     if (shop == RSHOP_TM || shop == RSHOP_HELD || shop == RSHOP_TYPE)
     {
         u32 role = shop == RSHOP_TM ? RIR_TM : shop == RSHOP_HELD ? RIR_HELD : RIR_TYPE;
-        u32 want = shop == RSHOP_TYPE ? 6 : 7, rng = RogueRng_Hash(r->seed, 17900 + place);
+        u32 want = shop == RSHOP_TYPE ? 6 : 7, rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 17900 + place);
         u32 stage = badges > 8 ? 8 : badges;
         u8 taken[NUM_CATALOGUE / 8 + 1];
         memset(taken, 0, sizeof(taken));
@@ -1484,7 +1484,7 @@ u32 RogueGen_PrizeStock(const struct RogueRegion *r, u8 place, u8 badges, u16 *o
                          u32 (*price)(u16))
 {
     const struct RoguePlace *p = &r->places[place];
-    u32 rng = RogueRng_Hash(r->seed, 18300 + place * 16 + (badges > 8 ? 8 : badges)), n = 0;
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_ITEMS), 18300 + place * 16 + (badges > 8 ? 8 : badges)), n = 0;
     u32 stage = badges > 8 ? 8 : badges, tms;
     if (max == 0)
         return 0;

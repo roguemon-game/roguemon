@@ -988,7 +988,7 @@ u32 RogueDungeon_FloorWild(u32 dungeon, u32 floor, struct WildPokemon *mons)
     // RUN 0: the band's levels, and what they evolve (the species are drawn as before).
     level = Rogue_Run0WildLevel(fp.level, level);
     KindLists(r, d, &list, &n, &rare);
-    rng = RogueRng_Hash(r->seed, 13500 + dungeon * 8 + floor);
+    rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_WILD), 13500 + dungeon * 8 + floor);
     for (i = 0; i < 6; i++)
     {
         u32 tries;
@@ -1020,7 +1020,7 @@ u32 RogueDungeon_FloorWild(u32 dungeon, u32 floor, struct WildPokemon *mons)
         mons[i].maxLevel = level + 2 + (i % 2) + RogueGen_RareSlotBonus(i, level);
     }
     // The rare slot, the same through the dungeon.
-    rng = RogueRng_Hash(r->seed, 13600 + dungeon);
+    rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_WILD), 13600 + dungeon);
     for (i = 0; i < 12; i++)
     {
         u16 s = PickFrom(&rng, rare, 6);
@@ -1229,7 +1229,7 @@ static u16 GuardianSpecies(const struct RogueRegion *r, u32 dungeon, u32 level)
 {
     const struct RogueDungeon *d = &r->dungeons[dungeon];
     const u16 *list;
-    u32 n, tries, rng = RogueRng_Hash(r->seed, 13000 + dungeon), hi;
+    u32 n, tries, rng = RogueRng_Hash(RogueGen_ContentSeedFor(r->seed, ROGUE_SHUFFLE_WILD), 13000 + dungeon), hi;
     u16 species = SPECIES_ONIX, evolved = SPECIES_ONIX;
 
     GuardianList(r, d, &list, &n);

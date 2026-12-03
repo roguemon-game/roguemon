@@ -262,6 +262,9 @@ static const u16 sFenceRow[4] = { F_H, F_H, F_H, F_H };
 #define SIG_GIVE_UP 86
 #define SEA_LONE_LANDMARK 70 // v1.1 sea (GenTown)
 #define SIG_GIVE_UP_SEAM 130
+// From this try on a woods harbor town's buildings get more room (GenTown):
+// late, so the many that fit sooner keep their usual shore.
+#define WOODS_ROOMY_TRY 50
 // After this many tries a town's buildings may stand in view from a route
 // of another tileset (gen->seamLots): late, so the other ways of making
 // room (a smaller tower, a door in the rock) come first, and in a town with
@@ -562,6 +565,143 @@ u32 RogueRng_Hash(u32 seed, u32 salt)
     h *= 0xC2B2AE35;
     h ^= h >> 16;
     return h ? h : 1;
+}
+
+// The shuffle (include/rogue_gen.h). The game sets it from the run's record
+// before it builds a region; gen_host from --shuffle and --bits.
+static u16 sContentKey;
+static u8 sShuffleBits;
+
+void RogueGen_SetShuffle(u16 key, u8 bits)
+{
+    sContentKey = key;
+    sShuffleBits = key != 0 ? bits : 0;
+}
+
+void RogueGen_SetContentKey(u16 key)
+{
+    RogueGen_SetShuffle(key, ROGUE_SHUFFLE_ALL);
+}
+
+u16 RogueGen_ContentKey(void)
+{
+    return sContentKey;
+}
+
+u8 RogueGen_ShuffleBits(void)
+{
+    return sShuffleBits;
+}
+
+bool8 RogueGen_Shuffled(void)
+{
+    return sContentKey != 0 && (sShuffleBits & (ROGUE_SHUFFLE_ALL | (3 << ROGUE_SHUFFLE_REGIONAL_SHIFT))) != 0;
+}
+
+u32 RogueGen_ContentSeedFor(u32 seed, u32 part)
+{
+    if (sContentKey == 0 || seed == ROGUE_RUN0_SEED || !((sShuffleBits >> part) & 1))
+        return seed;
+    // Far above any region's seed (0-16383), so no shuffle gives another
+    // region's content. Every re-rolled part hashes the same number, each
+    // with its own salts, as step 2's shuffle did.
+    return RogueRng_Hash(seed ^ ((u32)sContentKey << 16), 0xC0DE5EED) | 0x80000000;
+}
+
+u32 RogueGen_RegionalForms(void)
+{
+    u32 forms = ROGUE_SHUFFLE_REGIONAL(sShuffleBits);
+    if (sContentKey == 0 || forms >= ROGUE_REGIONAL_COUNT)
+        return ROGUE_REGIONAL_NONE;
+    return forms;
+}
+
+// Shuffle codes: 25 bits as 5 letters from 32 that can't be
+// mistaken for each other (no I, O, 0 or 1). The low 15 bits are the key,
+// the high 10 the parts (6), REGIONAL FORMS (2) and a 2-bit check of the
+// other 23 with this version's salt, so another version's codes, and most
+// typos, fail it. Two mixing rounds spread every bit over every letter, so
+// codes don't start alike and one wrong letter breaks the check or the
+// layout (a kept bit set, REGIONAL FORMS 3) about 9 times in 10.
+static const char sShuffleLetters[32] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+#define SHUFFLE_CODE_VERSION_SALT 0x5C0DE3 // step 3's codes; change when the draw changes
+#define SHUFFLE_CODE_OLD_SALT     0x5C0DE  // step 2's 4-letter codes
+
+static u32 ShuffleCheck(u32 payload)
+{
+    return RogueRng_Hash(payload, SHUFFLE_CODE_VERSION_SALT) & 3;
+}
+
+static u32 ShuffleMix(u32 low, u32 round)
+{
+    return RogueRng_Hash(low, 0xA11CE + round);
+}
+
+void RogueGen_ShuffleCode(u16 key, u8 bits, char *out)
+{
+    u32 payload = (key & ROGUE_SHUFFLE_KEY_MAX) | ((u32)bits << 15);
+    u32 low = payload & 0x7FFF, high = (payload >> 15) | (ShuffleCheck(payload) << 8);
+    u32 value;
+    s32 i;
+    high ^= ShuffleMix(low, 0) & 0x3FF;
+    low ^= ShuffleMix(high, 1) & 0x7FFF;
+    value = low | (high << 15);
+    for (i = ROGUE_SHUFFLE_CODE_LEN - 1; i >= 0; i--, value >>= 5)
+        out[i] = sShuffleLetters[value & 31];
+    out[ROGUE_SHUFFLE_CODE_LEN] = 0;
+}
+
+u32 RogueGen_ParseShuffleCode(const char *code, u16 *keyOut, u8 *bitsOut)
+{
+    u32 i, j, value = 0, len = 0, low, high, payload, key, bits;
+    bool8 letters = TRUE;
+    *keyOut = 0;
+    *bitsOut = 0;
+    for (i = 0; code[i] != 0; i++)
+    {
+        char c = code[i];
+        if (c == ' ')
+            continue;
+        if (c >= 'a' && c <= 'z')
+            c -= 'a' - 'A';
+        len++;
+        for (j = 0; j < 32 && sShuffleLetters[j] != c; j++)
+            ;
+        if (j == 32)
+            letters = FALSE;
+        value = (value << 5) | (j & 31);
+    }
+    if (len == 0)
+        return ROGUE_CODE_NONE;
+    if (!letters)
+        return ROGUE_CODE_WRONG;
+    // Step 2's 4-letter codes (the key under a 5-bit check).
+    if (len == 4)
+    {
+        key = value & ROGUE_SHUFFLE_KEY_MAX;
+        if (key != 0 && (value >> 15) == (RogueRng_Hash(key, SHUFFLE_CODE_OLD_SALT) & 31))
+            return ROGUE_CODE_OTHER_VERSION;
+        return ROGUE_CODE_WRONG;
+    }
+    if (len != ROGUE_SHUFFLE_CODE_LEN)
+        return ROGUE_CODE_WRONG;
+    low = value & 0x7FFF;
+    high = value >> 15;
+    low ^= ShuffleMix(high, 1) & 0x7FFF;
+    high ^= ShuffleMix(low, 0) & 0x3FF;
+    payload = low | ((high & 0xFF) << 15);
+    key = payload & ROGUE_SHUFFLE_KEY_MAX;
+    bits = (payload >> 15) & 0xFF;
+    // The layout first: a kept bit, REGIONAL FORMS 3 or a shuffle of
+    // nothing is no code of any version.
+    if (key == 0 || (bits & (1 << ROGUE_SHUFFLE_PARTS)) || ROGUE_SHUFFLE_REGIONAL(bits) >= ROGUE_REGIONAL_COUNT
+     || (bits & (ROGUE_SHUFFLE_ALL | (3 << ROGUE_SHUFFLE_REGIONAL_SHIFT))) == 0)
+        return ROGUE_CODE_WRONG;
+    if ((high >> 8) != ShuffleCheck(payload))
+        return ROGUE_CODE_OTHER_VERSION;
+    *keyOut = key;
+    *bitsOut = bits;
+    return ROGUE_CODE_OK;
 }
 
 // ---------------------------------------------------------------------------
@@ -7043,7 +7183,12 @@ static bool8 GenTown(struct Gen *gen)
     maxX = gen->cw - 2;
     if (p->layout == RLAYOUT_HARBOR && p->seaSide != RDIR_NONE)
     {
-        int depth = ShapeCoastBand(gen, 2, 4, TRUE), end;
+        // Treehouses stand apart, not along streets: a woods town whose
+        // buildings have not fitted between the rock and the sea in many
+        // tries keeps its sea shallow and lets them come a unit nearer the
+        // beach, so two rows of them fit.
+        bool8 cramped = woodsLayout && gen->attempt >= WOODS_ROOMY_TRY;
+        int depth = ShapeCoastBand(gen, 2, cramped ? 2 : 4, TRUE), end;
         // Its water corners are rounded off where they meet the beach, as on
         // a coast route.
         gen->bites = TRUE;
@@ -7093,7 +7238,7 @@ static bool8 GenTown(struct Gen *gen)
         switch (p->seaSide)
         {
         case RDIR_NORTH: minY = depth + 4; break;
-        case RDIR_SOUTH: maxY = gen->ch - 2 - depth - 2; break;
+        case RDIR_SOUTH: maxY = gen->ch - 2 - depth - (cramped ? 1 : 2); break;
         case RDIR_WEST:  minX = depth + 2; break;
         default:         maxX = gen->cw - 2 - depth - 2; break;
         }

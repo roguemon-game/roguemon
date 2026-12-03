@@ -1789,4 +1789,58 @@ u32 RogueRng_Next(u32 *state);
 u32 RogueRng_Range(u32 *state, u32 n);
 u32 RogueRng_Hash(u32 seed, u32 salt);
 
+// The shuffle (content key): a second number that re-rolls
+// what lives on a region's map (starters, wild Pokemon, trainer parties and
+// names, leader teams, items, shops, gifts, the prize desk, dungeon wild
+// Pokemon and guardians) and leaves the map, its gyms' types and its towns
+// as the seed made them. Content draws hash RogueGen_ContentSeed(seed)
+// instead of the seed; map draws keep the seed. Key 0 gives the seed back
+// unchanged, so a region without a shuffle is the one it always was. RUN 0
+// ignores the key.
+//
+// The RANDOMIZE page picks which parts a shuffle re-rolls: one bit
+// a part (ROGUE_SHUFFLE_*), a part left out keeps the region's own draw
+// (RogueGen_ContentSeedFor gives the seed back). REGIONAL FORMS (2 bits
+// over the parts) puts the regional first forms in wild tables and trainer
+// teams in place of their base species; NONE leaves every region as is.
+#define ROGUE_SHUFFLE_WILD      0 // wild tables, fishing, surfing, dungeon wild Pokemon, guardians
+#define ROGUE_SHUFFLE_STARTERS  1 // the three starters, the extra rows, the rival's
+#define ROGUE_SHUFFLE_TRAINERS  2 // trainer teams and names (not leaders)
+#define ROGUE_SHUFFLE_LEADERS   3 // gym leaders', the Elite Four's and the Champion's teams
+#define ROGUE_SHUFFLE_ITEMS     4 // items, shops, gifts, berries, the prize desk
+#define ROGUE_SHUFFLE_PARTS     5
+#define ROGUE_SHUFFLE_ALL       ((1 << ROGUE_SHUFFLE_PARTS) - 1)
+// Bit 5 is kept for a later part: 0 in this version's codes.
+#define ROGUE_SHUFFLE_REGIONAL_SHIFT 6
+#define ROGUE_REGIONAL_NONE     0
+#define ROGUE_REGIONAL_SOME     1
+#define ROGUE_REGIONAL_MANY     2
+#define ROGUE_REGIONAL_COUNT    3
+#define ROGUE_SHUFFLE_REGIONAL(bits) (((bits) >> ROGUE_SHUFFLE_REGIONAL_SHIFT) & 3)
+// The key with every part re-rolled and no regional forms (step 2's shuffle).
+void RogueGen_SetContentKey(u16 key);
+void RogueGen_SetShuffle(u16 key, u8 bits);
+u16 RogueGen_ContentKey(void);
+u8 RogueGen_ShuffleBits(void);
+// TRUE when the run has something other than the region's own.
+bool8 RogueGen_Shuffled(void);
+// The seed a part's draws hash: the seed itself unless the part is re-rolled.
+u32 RogueGen_ContentSeedFor(u32 seed, u32 part);
+// The REGIONAL FORMS row of the run (ROGUE_REGIONAL_*).
+u32 RogueGen_RegionalForms(void);
+// The shuffle code a friend types: 5 letters from 32 = 25 bits,
+// the key (15), the parts (6), REGIONAL FORMS (2) and a 2-bit check that
+// only this version's codes pass. Parse gives back what a code holds.
+#define ROGUE_SHUFFLE_CODE_LEN 5
+#define ROGUE_SHUFFLE_KEY_MAX  0x7FFF
+enum
+{
+    ROGUE_CODE_NONE,          // nothing typed: the region's own
+    ROGUE_CODE_OK,
+    ROGUE_CODE_WRONG,         // a typo, or not a code
+    ROGUE_CODE_OTHER_VERSION, // a code of another version (or a typo it can't tell from one)
+};
+void RogueGen_ShuffleCode(u16 key, u8 bits, char *out);
+u32 RogueGen_ParseShuffleCode(const char *code, u16 *key, u8 *bits);
+
 #endif // GUARD_ROGUE_GEN_H

@@ -30,6 +30,7 @@
 #include "decompress.h"
 #include "constants/event_objects.h"
 #include "constants/rgb.h"
+#include "rogue_gen.h"
 
 enum {
     INPUT_NONE,
@@ -610,13 +611,33 @@ static const u8 sPageToKeyboardId[KBPAGE_COUNT] =
     [KBPAGE_LETTERS_LOWER] = KEYBOARD_LETTERS_LOWER
 };
 
+// The page SELECT shows next. The shuffle code's keyboard skips
+// the lower case: its letters are the capitals and the digits 2 to 9, one
+// SELECT apart.
+static u8 NextPage(u8 page)
+{
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+        return page == KBPAGE_LETTERS_UPPER ? KBPAGE_SYMBOLS : KBPAGE_LETTERS_UPPER;
+    return (page + 1) % KBPAGE_COUNT;
+}
+
 static u8 PageToNextGfxId(u8 page)
 {
+    static const u8 sPageGfxId[KBPAGE_COUNT] =
+    {
+        [KBPAGE_SYMBOLS]       = PAGE_SWAP_OTHERS,
+        [KBPAGE_LETTERS_UPPER] = PAGE_SWAP_UPPER,
+        [KBPAGE_LETTERS_LOWER] = PAGE_SWAP_LOWER,
+    };
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+        return sPageGfxId[NextPage(page)];
     return sPageToNextGfxId[page];
 }
 
 static u8 CurrentPageToNextKeyboardId(void)
 {
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+        return sPageToKeyboardId[NextPage(sNamingScreen->currentPage)];
     return sPageToNextKeyboardId[sNamingScreen->currentPage];
 }
 
@@ -629,9 +650,18 @@ static bool8 MainState_FadeIn(void)
 {
     DrawBgTilemap(3, gNamingScreenBackground_Tilemap);
     sNamingScreen->currentPage = KBPAGE_LETTERS_UPPER;
-    DrawBgTilemap(2, gNamingScreenKeyboardLower_Tilemap);
+    // (The shuffle code's next page is the digits.)
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+    {
+        DrawBgTilemap(2, gNamingScreenKeyboardSymbols_Tilemap);
+        PrintKeyboardKeys(sNamingScreen->windows[WIN_KB_PAGE_2], KEYBOARD_SYMBOLS);
+    }
+    else
+    {
+        DrawBgTilemap(2, gNamingScreenKeyboardLower_Tilemap);
+        PrintKeyboardKeys(sNamingScreen->windows[WIN_KB_PAGE_2], KEYBOARD_LETTERS_LOWER);
+    }
     DrawBgTilemap(1, gNamingScreenKeyboardUpper_Tilemap);
-    PrintKeyboardKeys(sNamingScreen->windows[WIN_KB_PAGE_2], KEYBOARD_LETTERS_LOWER);
     PrintKeyboardKeys(sNamingScreen->windows[WIN_KB_PAGE_1], KEYBOARD_LETTERS_UPPER);
     NamingScreen_Dummy(2, KEYBOARD_LETTERS_LOWER);
     NamingScreen_Dummy(1, KEYBOARD_LETTERS_UPPER);
@@ -770,8 +800,7 @@ static bool8 MainState_WaitPageSwap(void)
         onLastColumn = (cursorX == GetCurrentPageColumnCount());
 
         sNamingScreen->state = STATE_HANDLE_INPUT;
-        sNamingScreen->currentPage++;
-        sNamingScreen->currentPage %= KBPAGE_COUNT;
+        sNamingScreen->currentPage = NextPage(sNamingScreen->currentPage);
 
         if (onLastColumn)
         {
@@ -1290,7 +1319,7 @@ static bool8 PageSwapSprite_SlideOff(struct Sprite *sprite)
         sprite->sState++;
         text->y2 = -4;
         text->invisible = TRUE;
-        SetPageSwapButtonGfx(PageToNextGfxId(((u8)sprite->sPage + 1) % KBPAGE_COUNT), text, button);
+        SetPageSwapButtonGfx(PageToNextGfxId(NextPage((u8)sprite->sPage)), text, button);
     }
     return FALSE;
 }
@@ -1551,6 +1580,9 @@ static void SwapKeyboardToLowerAfterFirstCapitalLetter(void)
     if (sNamingScreen->currentPage != KBPAGE_LETTERS_UPPER)
         return;
 
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+        return; // (codes are capitals and digits)
+
     if (GetTextEntryPosition() != 1)
         return;
 
@@ -1797,6 +1829,7 @@ static void (*const sDrawTextEntryBoxFuncs[])(void) =
     [NAMING_SCREEN_CODE]       = DrawNormalTextEntryBox,
     [NAMING_SCREEN_RIVAL]      = DrawNormalTextEntryBox,
     [NAMING_SCREEN_SEED]       = DrawNormalTextEntryBox,
+    [NAMING_SCREEN_SHUFFLE]    = DrawNormalTextEntryBox,
 };
 
 static void DrawTextEntryBox(void)
@@ -1896,13 +1929,37 @@ static void DeleteTextCharacter(void)
 }
 
 // Returns TRUE if the text entry is now full
+// A shuffle code's letter (src/rogue_gen.c: sShuffleLetters): a capital
+// but I and O, or a digit 2 to 9. Lower case gives its capital. FALSE for
+// anything else, which the keyboard refuses: a code with another
+// letter is never a code.
+static bool32 ShuffleCodeChar(u8 *ch)
+{
+    u8 c = *ch;
+    if (c >= CHAR_a && c <= CHAR_z)
+        c = c - CHAR_a + CHAR_A;
+    if ((c >= CHAR_A && c <= CHAR_Z && c != CHAR_I && c != CHAR_O) || (c >= CHAR_2 && c <= CHAR_9))
+    {
+        *ch = c;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static bool8 AddTextCharacter(void)
 {
     s16 x;
     s16 y;
+    u8 ch;
 
     GetCursorPos(&x, &y);
-    BufferCharacter(GetCharAtKeyboardPos(x, y));
+    ch = GetCharAtKeyboardPos(x, y);
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE && !ShuffleCodeChar(&ch))
+    {
+        PlaySE(SE_FAILURE);
+        return FALSE;
+    }
+    BufferCharacter(ch);
     DrawTextEntry();
     CopyBgTilemapBufferToVram(3);
     PlaySE(SE_SELECT);
@@ -2053,7 +2110,10 @@ static void DrawKeyboardPageOnDeck(void)
         windowId = sNamingScreen->windows[WIN_KB_PAGE_2];
     }
 
-    DrawBgTilemap(bg, sNextKeyboardPageTilemaps[sNamingScreen->currentPage]);
+    if (sNamingScreen->templateNum == NAMING_SCREEN_SHUFFLE)
+        DrawBgTilemap(bg, sNextKeyboardPageTilemaps[(NextPage(sNamingScreen->currentPage) + KBPAGE_COUNT - 1) % KBPAGE_COUNT]);
+    else
+        DrawBgTilemap(bg, sNextKeyboardPageTilemaps[sNamingScreen->currentPage]);
     PrintKeyboardKeys(windowId, CurrentPageToNextKeyboardId());
     NamingScreen_Dummy(bg, CurrentPageToNextKeyboardId());
     CopyBgTilemapBufferToVram(bg_);
@@ -2223,6 +2283,19 @@ static const struct NamingScreenTemplate sSeedScreenTemplate =
     .title = COMPOUND_STRING("Region name or code?"),
 };
 
+// TYPE NAME's second prompt: a friend's shuffle code (RQ7BX), or
+// nothing for the region's own POKeMON. Five letters, from the
+// code's own (ShuffleCodeChar); SELECT goes straight to the digits.
+static const struct NamingScreenTemplate sShuffleScreenTemplate =
+{
+    .copyExistingString = FALSE,
+    .maxChars = ROGUE_SHUFFLE_CODE_LEN,
+    .iconFunction = 0,
+    .addGenderIcon = FALSE,
+    .initialPage = KBPAGE_LETTERS_UPPER,
+    .title = COMPOUND_STRING("Shuffle code? (or none)"),
+};
+
 static const struct NamingScreenTemplate *const sNamingScreenTemplates[] =
 {
     [NAMING_SCREEN_PLAYER]     = &sPlayerNamingScreenTemplate,
@@ -2233,6 +2306,7 @@ static const struct NamingScreenTemplate *const sNamingScreenTemplates[] =
     [NAMING_SCREEN_CODE]       = &sCodeScreenTemplate,
     [NAMING_SCREEN_RIVAL]      = &sRivalNamingScreenTemplate,
     [NAMING_SCREEN_SEED]       = &sSeedScreenTemplate,
+    [NAMING_SCREEN_SHUFFLE]    = &sShuffleScreenTemplate,
 };
 
 static const struct OamData sOam_8x8 =

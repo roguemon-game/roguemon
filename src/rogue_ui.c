@@ -347,7 +347,9 @@ static const u8 sText_RunLost[] = _("{COLOR RED}THE JOURNEY ENDS HERE");
 static const u8 sText_BirchSays[] = _("{COLOR BLUE}PROF. BIRCH");
 static const u8 sText_Seed[] = _("Region: ");
 static const u8 sText_RunCode[] = _("Run code: ");
-static const u8 sText_Badges[] = _("   Badges: ");
+// The last shuffle code typed on the map, ROGUE_CODE_*.
+static IWRAM_DATA u8 sShuffleTyped; // ROGUE_CODE_* of the last typed code
+static const u8 sText_Badges[] = _("Badges: ");
 static const u8 sText_Champion[] = _("CHAMPION beaten!");
 static const u8 sText_EndedAt[] = _("Ended at ");
 static const u8 sText_EndedChampion[] = _("Reached the CHAMPION!");
@@ -1251,6 +1253,7 @@ static void OpenMap(MainCallback exitCallback)
     sMap.exitCallback = exitCallback;
     sMap.flying = FALSE;
     sMap.preview = PREVIEW_NONE;
+    sShuffleTyped = ROGUE_CODE_NONE;
     sMap.current = current < 0 ? 0 : current;
     sMap.selected = sMap.current;
     DrawMap();
@@ -1295,23 +1298,39 @@ static const struct WindowTemplate sPreviewWindows[] =
     DUMMY_WIN_TEMPLATE
 };
 
-enum { CHOICE_YES, CHOICE_NO, CHOICE_TYPE, NUM_CHOICES };
+// POKeMON sits left of YES, where the cursor starts: LEFT (or
+// UP) from YES reaches it, and A there switches the region's own POKeMON
+// and a shuffle (src/rogue_gen.c: RogueGen_ContentSeed). The map is the same
+// either way.
+enum { CHOICE_SHUFFLE, CHOICE_YES, CHOICE_NO, CHOICE_TYPE, NUM_CHOICES };
 static const u8 *const sPreviewChoices[NUM_CHOICES] =
 {
+    [CHOICE_SHUFFLE] = NULL, // (PreviewShuffleLabel)
     [CHOICE_YES]  = COMPOUND_STRING("YES"),
     [CHOICE_NO]   = COMPOUND_STRING("NO"),
     [CHOICE_TYPE] = COMPOUND_STRING("TYPE NAME"),
 };
-static const u8 sPreviewChoiceX[NUM_CHOICES] = { 104, 144, 176 };
+static const u8 sPreviewChoiceX[NUM_CHOICES] = { 12, 104, 144, 176 };
+static const u8 sText_PreviewOwn[] = _("POKéMON: OWN");
+static const u8 sText_PreviewShuffled[] = _("POKéMON: SHUFFLED");
+// The DAILY REGION's row: its own, or the date's shuffle.
+static const u8 sText_PreviewDailyShuffle[] = _("DAILY SHUFFLE");
 #define PREVIEW_TEXT_X 8
 #define PREVIEW_LINE_1 4
 #define PREVIEW_LINE_2 20
 
 static const u8 sText_PreviewAsk[] = _("Will you explore it?");
+static const u8 sText_PreviewAskShuffled[] = _("Shuffle {STR_VAR_3}. Will you explore it?");
+static const u8 sText_PreviewAskDaily[] = _("Daily shuffle {STR_VAR_3}. Explore it?");
+// A typed shuffle code that fails its check: the region's own,
+// and why.
+static const u8 sText_PreviewCodeWrong[] = _("That code is wrong: own POKéMON. Explore?");
+static const u8 sText_PreviewCodeOld[] = _("That code is from another version. Explore?");
 static const u8 sText_PreviewDaily[] = _("Today is {STR_VAR_1}. Everyone who\nsets out today finds this region!\p");
 
 static void OpenRegionPreview(void);
 static void CB2_RogueRegionPreviewTyped(void);
+static void CB2_RogueRegionPreviewShuffleTyped(void);
 static void CB2_RogueRegionPreviewAnother(void);
 
 static void Task_PreviewExit(u8 taskId)
@@ -1327,6 +1346,7 @@ static void Task_PreviewExit(u8 taskId)
     {
     case CHOICE_YES:
         sMap.preview = PREVIEW_NONE;
+    sShuffleTyped = ROGUE_CODE_NONE;
         SetMainCallback2(sMap.exitCallback);
         break;
     case CHOICE_NO:
@@ -1339,17 +1359,46 @@ static void Task_PreviewExit(u8 taskId)
     }
 }
 
+// The question, naming the shuffle code when there is one, into gStringVar4.
+static void PreviewAskText(u8 *dest)
+{
+    if (sShuffleTyped == ROGUE_CODE_WRONG)
+        StringCopy(dest, sText_PreviewCodeWrong);
+    else if (sShuffleTyped == ROGUE_CODE_OTHER_VERSION)
+        StringCopy(dest, sText_PreviewCodeOld);
+    else if (Rogue_ShuffleCode(gStringVar3))
+        StringExpandPlaceholders(dest, Rogue_IsDailyRegion() ? sText_PreviewAskDaily : sText_PreviewAskShuffled);
+    else
+        StringCopy(dest, sText_PreviewAsk);
+}
+
+// The question again, after SHUFFLED or OWN.
+static void PrintPreviewAsk(void)
+{
+    FillWindowPixelRect(PWIN_MSG, PIXEL_FILL(BAR_DARK), 0, PREVIEW_LINE_1, 30 * 8, 16);
+    PreviewAskText(gStringVar4);
+    AddTextPrinterParameterized3(PWIN_MSG, FONT_NORMAL, PREVIEW_TEXT_X, PREVIEW_LINE_1, sBarText, TEXT_SKIP_DRAW, gStringVar4);
+}
+
 // The answers on the strip's second line, the chosen one with the arrow.
 static void PrintPreviewChoices(u32 cursor)
 {
     u32 i;
 
-    FillWindowPixelRect(PWIN_MSG, PIXEL_FILL(BAR_DARK), 96, PREVIEW_LINE_2, 30 * 8 - 96, 16);
+    FillWindowPixelRect(PWIN_MSG, PIXEL_FILL(BAR_DARK), 0, PREVIEW_LINE_2, 30 * 8, 16);
     for (i = 0; i < NUM_CHOICES; i++)
     {
+        const u8 *text = sPreviewChoices[i];
+        u32 font = FONT_NORMAL;
+        if (i == CHOICE_SHUFFLE)
+        {
+            // (Narrow, to fit left of YES.)
+            text = Rogue_GetShuffle() == 0 ? sText_PreviewOwn : Rogue_IsDailyRegion() ? sText_PreviewDailyShuffle : sText_PreviewShuffled;
+            font = FONT_NARROW;
+        }
         if (i == cursor)
             AddTextPrinterParameterized3(PWIN_MSG, FONT_NORMAL, sPreviewChoiceX[i] - 8, PREVIEW_LINE_2, sBarHere, TEXT_SKIP_DRAW, gText_SelectorArrow);
-        AddTextPrinterParameterized3(PWIN_MSG, FONT_NORMAL, sPreviewChoiceX[i], PREVIEW_LINE_2, i == cursor ? sBarHere : sBarText, TEXT_SKIP_DRAW, sPreviewChoices[i]);
+        AddTextPrinterParameterized3(PWIN_MSG, font, sPreviewChoiceX[i], PREVIEW_LINE_2, i == cursor ? sBarHere : sBarText, TEXT_SKIP_DRAW, text);
     }
     CopyWindowToVram(PWIN_MSG, COPYWIN_GFX);
 }
@@ -1362,6 +1411,23 @@ static void Task_PreviewMenu(u8 taskId)
 {
     s16 cursor = gTasks[taskId].tChoice;
 
+    if (JOY_NEW(A_BUTTON) && cursor == CHOICE_SHUFFLE)
+    {
+        // OWN -> SHUFFLED (a new code) -> OWN. Nothing is built: the map
+        // stays, and the run builds its POKeMON with the shuffle. The DAILY
+        // REGION's is the DAILY SHUFFLE, the date's, the same for everyone.
+        PlaySE(SE_SELECT);
+        sShuffleTyped = ROGUE_CODE_NONE;
+        if (Rogue_GetShuffle() != 0)
+            Rogue_SetShuffle(0, 0);
+        else if (Rogue_IsDailyRegion())
+            Rogue_SetDailyShuffle(TRUE);
+        else
+            Rogue_RollShuffle();
+        PrintPreviewAsk();
+        PrintPreviewChoices(cursor);
+        return;
+    }
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
@@ -1416,7 +1482,7 @@ static void OpenRegionPreview(void)
         end = gStringVar4 + StringLength(gStringVar4);
     }
     // The first region of the first run gets his longest description.
-    StringCopy(Rogue_DescribeRegion(end, sMap.preview == PREVIEW_FIRST ? 2 : TRUE), sText_PreviewAsk);
+    PreviewAskText(Rogue_DescribeRegion(end, sMap.preview == PREVIEW_FIRST ? 2 : TRUE));
     printer.currentChar = gStringVar4;
     printer.type = WINDOW_TEXT_PRINTER;
     printer.windowId = PWIN_MSG;
@@ -1450,6 +1516,7 @@ void Rogue_OpenRegionPreview(MainCallback exitCallback, bool32 firstRun)
 static void CB2_RogueRegionPreviewAnother(void)
 {
     u16 kept;
+    sShuffleTyped = ROGUE_CODE_NONE;
     // After RUN 0's CHOOSE, the first NO shows the region kept, which
     // carries the player's name.
     if (!sKeptOffered && Rogue_Run0KeptRegion(&kept) && kept != Rogue_GetSeed())
@@ -1466,11 +1533,22 @@ static void CB2_RogueRegionPreviewAnother(void)
 }
 
 // Back from the keyboard: the typed name's region, or the same one again
-// when nothing was typed.
+// when nothing was typed. Then a second keyboard asks for a shuffle code
+//: a friend's KALONA-N and RQ7B give the same map, the same mix
+// and the same POKeMON.
 static void CB2_RogueRegionPreviewTyped(void)
 {
     if (gStringVar2[0] != EOS)
         Rogue_PrepareTypedRegion(gStringVar2);
+    gStringVar3[0] = EOS;
+    DoNamingScreen(NAMING_SCREEN_SHUFFLE, gStringVar3, 0, 0, 0, CB2_RogueRegionPreviewShuffleTyped);
+}
+
+// Back from the second keyboard: the typed shuffle, or none (the region's
+// own POKeMON) when nothing was typed.
+static void CB2_RogueRegionPreviewShuffleTyped(void)
+{
+    sShuffleTyped = Rogue_TypedShuffle(gStringVar3);
     sMap.preview = PREVIEW_AGAIN;
     OpenRegionPreview();
 }
@@ -1741,9 +1819,27 @@ static void PrintSummaryRun(void)
         str = StringCopy(StringCopy(gStringVar4, sText_RunCode), gStringVar3);
     else
         str = Rogue_RegionName(StringCopy(gStringVar4, sText_Seed), Rogue_GetSeed());
-    str = StringCopy(str, sText_Badges);
-    AppendNumber(str, badges, 1);
-    AddTextPrinterParameterized(0, FONT_NORMAL, gStringVar4, 2, y, TEXT_SKIP_DRAW, NULL);
+    // A shuffled run's code goes with it: Run code: KALONA-N
+    // RQ7BX, in the page's own font (the "Shuffle:" label made the
+    // line too wide, and it fell to the smallest font). Narrow only for the
+    // longest names.
+    if (Rogue_ShuffleCode(gStringVar1))
+    {
+        *str++ = CHAR_SPACE;
+        str = StringCopy(str, gStringVar1);
+    }
+    // One line to screenshot: the whole code on the left, in
+    // one piece, and the badges right-aligned on their own, so a long
+    // code never squeezes them together.
+    {
+        u32 font = FONT_NORMAL, x;
+        AppendNumber(StringCopy(gStringVar1, sText_Badges), badges, 1);
+        x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 26 * 8) - 4;
+        if (GetStringWidth(font, gStringVar4, 0) > x - 8)
+            font = FONT_NARROW;
+        AddTextPrinterParameterized(0, font, gStringVar4, 2, y, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(0, FONT_NORMAL, gStringVar1, x, y, TEXT_SKIP_DRAW, NULL);
+    }
     y += 14;
 
     if (won)
@@ -2815,9 +2911,19 @@ void CB2_RogueUnlocks(void)
 // It opens on the last pick, so a returning player presses A once. Its state
 // is allocated when it opens (no EWRAM of its own).
 
+//
+// RANDOMIZE, the second page (L/R, or the last row): which parts of
+// the next run a shuffle re-rolls, each REGION'S OWN or SHUFFLED, and
+// REGIONAL FORMS. All REGION'S OWN and NONE (the default) is the region as
+// its name makes it. The picks are the record's randomizeBits; the map
+// starts each region with them (src/rogue.c: ShuffleFromPicks).
+
 #define RULES_PRESET_ROWS 4
 #define RULES_IV_ROW (RULES_PRESET_ROWS + RULE_COUNT)
-#define RULES_ROWS (RULES_IV_ROW + 1)
+#define RULES_RANDOMIZE_ROW (RULES_IV_ROW + 1)
+#define RULES_ROWS (RULES_RANDOMIZE_ROW + 1)
+#define RANDOMIZE_REGIONAL_ROW ROGUE_SHUFFLE_PARTS
+#define RANDOMIZE_ROWS (RANDOMIZE_REGIONAL_ROW + 1)
 
 struct RulesScreen
 {
@@ -2826,8 +2932,33 @@ struct RulesScreen
     u8 preset;   // ROGUE_PRESET_* or ROGUE_PRESET_CUSTOM
     u8 rules;    // RULE_* bits
     u8 ivRule;   // IV_RULE_*
+    u8 page;     // 0 RULES, 1 RANDOMIZE
+    u8 randomize; // ROGUE_SHUFFLE_* bits and REGIONAL FORMS
+    u8 rulesCursor; // RULES' cursor while RANDOMIZE is open
     u16 scroll;
 };
+
+static const u8 *const sRandomizeNames[RANDOMIZE_ROWS] = {
+    [ROGUE_SHUFFLE_WILD]     = COMPOUND_STRING("WILD POKéMON"),
+    [ROGUE_SHUFFLE_STARTERS] = COMPOUND_STRING("STARTERS"),
+    [ROGUE_SHUFFLE_TRAINERS] = COMPOUND_STRING("TRAINERS"),
+    [ROGUE_SHUFFLE_LEADERS]  = COMPOUND_STRING("LEADER TEAMS"),
+    [ROGUE_SHUFFLE_ITEMS]    = COMPOUND_STRING("ITEMS & SHOPS"),
+    [RANDOMIZE_REGIONAL_ROW] = COMPOUND_STRING("REGIONAL FORMS"),
+};
+static const u8 *const sRandomizeInfo[RANDOMIZE_ROWS] = {
+    [ROGUE_SHUFFLE_WILD]     = COMPOUND_STRING("SHUFFLED: new wild POKéMON in the same\nroutes, caves, waters and dungeons."),
+    [ROGUE_SHUFFLE_STARTERS] = COMPOUND_STRING("SHUFFLED: other starters to pick\nfrom, and the rival's partner."),
+    [ROGUE_SHUFFLE_TRAINERS] = COMPOUND_STRING("SHUFFLED: new teams and names for the\ntrainers on the roads and in gyms."),
+    [ROGUE_SHUFFLE_LEADERS]  = COMPOUND_STRING("SHUFFLED: new teams for the LEADERS,\nELITE FOUR and CHAMPION. Same types."),
+    [ROGUE_SHUFFLE_ITEMS]    = COMPOUND_STRING("SHUFFLED: new items to find, in the\nshops, as gifts and at the prize desk."),
+    [RANDOMIZE_REGIONAL_ROW] = COMPOUND_STRING("SOME, MANY: regional forms of POKéMON\nin the wild and in trainers' teams."),
+};
+static const u8 *const sRegionalValues[ROGUE_REGIONAL_COUNT] = {
+    COMPOUND_STRING("NONE"), COMPOUND_STRING("SOME"), COMPOUND_STRING("MANY"),
+};
+static const u8 sText_RegionsOwn[] = _("REGION'S OWN");
+static const u8 sText_Shuffled[] = _("SHUFFLED");
 
 // The presets in the screen's order: today's game first.
 static const u8 sRulesPresetOrder[RULES_PRESET_ROWS] = {
@@ -2929,6 +3060,17 @@ static void PrintRulesHeader(struct RulesScreen *screen)
 {
     const u8 *label = screen->preset < ROGUE_PRESET_COUNT ? sRulesPresetNames[screen->preset] : sText_RulesCustom;
     FillWindowPixelBuffer(UWIN_HEADER, PIXEL_FILL(0));
+    if (screen->page == 1)
+    {
+        label = COMPOUND_STRING("{L_BUTTON}{R_BUTTON} RULES");
+        AddTextPrinterParameterized3(UWIN_HEADER, FONT_NORMAL, 2, 1, sTextColor_Header, TEXT_SKIP_DRAW,
+                                     COMPOUND_STRING("RANDOMIZE THE REGION"));
+        AddTextPrinterParameterized3(UWIN_HEADER, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, label, 28 * 8) - 2, 1,
+                                     sTextColor_Header, TEXT_SKIP_DRAW, label);
+        PutWindowTilemap(UWIN_HEADER);
+        CopyWindowToVram(UWIN_HEADER, COPYWIN_FULL);
+        return;
+    }
     AddTextPrinterParameterized3(UWIN_HEADER, FONT_NORMAL, 2, 1, sTextColor_Header, TEXT_SKIP_DRAW,
                                  COMPOUND_STRING("HOW DO YOU WANT TO PLAY?"));
     AddTextPrinterParameterized3(UWIN_HEADER, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, label, 28 * 8) - 2, 1,
@@ -2937,11 +3079,39 @@ static void PrintRulesHeader(struct RulesScreen *screen)
     CopyWindowToVram(UWIN_HEADER, COPYWIN_FULL);
 }
 
+// A row's name and its value on the right (a set value in the "on" colour).
+static void PrintRulesValueRow(u32 y, const u8 *name, const u8 *value, bool32 set)
+{
+    AddTextPrinterParameterized3(UWIN_LIST, FONT_NORMAL, 10, y, sTextColor_Row, TEXT_SKIP_DRAW, name);
+    AddTextPrinterParameterized3(UWIN_LIST, FONT_NARROW, GetStringRightAlignXOffset(FONT_NARROW, value, 28 * 8) - 6, y,
+                                 set ? sTextColor_On : sTextColor_Row, TEXT_SKIP_DRAW, value);
+}
+
 static void PrintRulesRow(struct RulesScreen *screen, u32 row, u32 index)
 {
     u32 y = row * UNLOCK_ROW_HEIGHT;
     if (index == screen->cursor)
         AddTextPrinterParameterized3(UWIN_LIST, FONT_NORMAL, 0, y, sTextColor_Row, TEXT_SKIP_DRAW, gText_SelectorArrow3);
+    if (screen->page == 1)
+    {
+        if (index == RANDOMIZE_REGIONAL_ROW)
+        {
+            u32 forms = ROGUE_SHUFFLE_REGIONAL(screen->randomize);
+            PrintRulesValueRow(y, sRandomizeNames[index], sRegionalValues[forms], forms != ROGUE_REGIONAL_NONE);
+        }
+        else
+        {
+            bool32 on = (screen->randomize >> index) & 1;
+            PrintRulesValueRow(y, sRandomizeNames[index], on ? sText_Shuffled : sText_RegionsOwn, on);
+        }
+        return;
+    }
+    if (index == RULES_RANDOMIZE_ROW)
+    {
+        bool32 any = screen->randomize != 0;
+        PrintRulesValueRow(y, COMPOUND_STRING("RANDOMIZE {RIGHT_ARROW}"), any ? sText_Shuffled : sText_RegionsOwn, any);
+        return;
+    }
     if (index < RULES_PRESET_ROWS)
     {
         u32 preset = sRulesPresetOrder[index];
@@ -2972,11 +3142,16 @@ static void PrintRulesRow(struct RulesScreen *screen, u32 row, u32 index)
     }
 }
 
+static u32 RulesRowCount(struct RulesScreen *screen)
+{
+    return screen->page == 1 ? RANDOMIZE_ROWS : RULES_ROWS;
+}
+
 static void PrintRulesList(struct RulesScreen *screen)
 {
     u32 row;
     FillWindowPixelBuffer(UWIN_LIST, PIXEL_FILL(1));
-    for (row = 0; row < UNLOCK_ROWS && screen->scroll + row < RULES_ROWS; row++)
+    for (row = 0; row < UNLOCK_ROWS && screen->scroll + row < RulesRowCount(screen); row++)
         PrintRulesRow(screen, row, screen->scroll + row);
     PutWindowTilemap(UWIN_LIST);
     CopyWindowToVram(UWIN_LIST, COPYWIN_GFX);
@@ -2986,7 +3161,15 @@ static void PrintRulesInfo(struct RulesScreen *screen)
 {
     const u8 *info;
     FillWindowPixelBuffer(UWIN_INFO, PIXEL_FILL(1));
-    if (screen->cursor < RULES_PRESET_ROWS)
+    if (screen->page == 1)
+    {
+        info = sRandomizeInfo[screen->cursor];
+    }
+    else if (screen->cursor == RULES_RANDOMIZE_ROW)
+    {
+        info = COMPOUND_STRING("The same map, with new POKéMON, teams\nor items. A: choose what (or L/R).");
+    }
+    else if (screen->cursor < RULES_PRESET_ROWS)
     {
         u32 preset = sRulesPresetOrder[screen->cursor];
         info = RulesPresetOpen(preset) ? sRulesPresetInfo[preset]
@@ -3025,11 +3208,13 @@ static void Task_RulesExit(u8 taskId)
     if (go)
     {
         struct RogueRecord *record = Rogue_GetRecord();
-        if (record->rulesPreset != screen->preset || record->rulesBits != screen->rules || record->ivRule != screen->ivRule)
+        if (record->rulesPreset != screen->preset || record->rulesBits != screen->rules || record->ivRule != screen->ivRule
+         || record->randomizeBits != screen->randomize)
         {
             record->rulesPreset = screen->preset;
             record->rulesBits = screen->rules;
             record->ivRule = screen->ivRule;
+            record->randomizeBits = screen->randomize;
             // Kept by saving now only when a game is saved already. On a
             // brand-new file a save here would write a half-made game that
             // shows CONTINUE RUN and hangs; the new run's
@@ -3044,6 +3229,31 @@ static void Task_RulesExit(u8 taskId)
     MainMenu_ReturnFromRules(go);
 }
 
+// RULES <-> RANDOMIZE. The arrows are made again for the page's rows.
+static void RulesShowPage(struct RulesScreen *screen, u32 page)
+{
+    PlaySE(SE_SELECT);
+    if (page == 1)
+    {
+        screen->rulesCursor = screen->cursor;
+        screen->cursor = 0;
+    }
+    else
+    {
+        screen->cursor = screen->rulesCursor;
+    }
+    screen->page = page;
+    screen->scroll = 0;
+    if (screen->cursor >= UNLOCK_ROWS)
+        screen->scroll = screen->cursor - UNLOCK_ROWS + 1;
+    RemoveScrollIndicatorArrowPair(screen->arrowTask);
+    screen->arrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 120, 20, 108, RulesRowCount(screen) - UNLOCK_ROWS,
+                                                                 TAG_UNLOCK_ARROWS, TAG_UNLOCK_ARROWS, &screen->scroll);
+    PrintRulesHeader(screen);
+    PrintRulesList(screen);
+    PrintRulesInfo(screen);
+}
+
 static void Task_RulesInput(u8 taskId)
 {
     struct RulesScreen *screen = GetRulesScreen(taskId);
@@ -3051,15 +3261,55 @@ static void Task_RulesInput(u8 taskId)
 
     if (gPaletteFade.active)
         return;
+    if (JOY_NEW(L_BUTTON | R_BUTTON)
+     || (screen->page == 0 && screen->cursor == RULES_RANDOMIZE_ROW && JOY_NEW(DPAD_RIGHT | A_BUTTON))
+     || (screen->page == 1 && JOY_NEW(B_BUTTON)))
+    {
+        RulesShowPage(screen, !screen->page);
+        return;
+    }
     if (JOY_REPEAT(DPAD_UP) && screen->cursor > 0)
     {
         screen->cursor--;
         moved = TRUE;
     }
-    else if (JOY_REPEAT(DPAD_DOWN) && screen->cursor + 1 < RULES_ROWS)
+    else if (JOY_REPEAT(DPAD_DOWN) && screen->cursor + 1 < RulesRowCount(screen))
     {
         screen->cursor++;
         moved = TRUE;
+    }
+    else if (screen->page == 1 && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
+    {
+        // SHUFFLED / REGION'S OWN; REGIONAL FORMS steps NONE, SOME, MANY
+        // (LEFT back).
+        PlaySE(SE_SELECT);
+        if (screen->cursor == RANDOMIZE_REGIONAL_ROW)
+        {
+            u32 forms = ROGUE_SHUFFLE_REGIONAL(screen->randomize);
+            if (forms >= ROGUE_REGIONAL_COUNT)
+                forms = ROGUE_REGIONAL_NONE;
+            forms = JOY_NEW(DPAD_LEFT) ? (forms + ROGUE_REGIONAL_COUNT - 1) % ROGUE_REGIONAL_COUNT
+                                       : (forms + 1) % ROGUE_REGIONAL_COUNT;
+            screen->randomize = (screen->randomize & ROGUE_SHUFFLE_ALL) | (forms << ROGUE_SHUFFLE_REGIONAL_SHIFT);
+        }
+        else
+        {
+            screen->randomize ^= 1 << screen->cursor;
+        }
+        PrintRulesList(screen);
+        return;
+    }
+    else if (screen->page == 1 && JOY_NEW(START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        gTasks[taskId].data[2] = TRUE;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_RulesExit;
+        return;
+    }
+    else if (screen->page == 1)
+    {
+        // (Nothing else on RANDOMIZE.)
     }
     else if (screen->cursor == RULES_IV_ROW && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
     {
@@ -3073,7 +3323,7 @@ static void Task_RulesInput(u8 taskId)
         PrintRulesList(screen);
         return;
     }
-    else if (screen->cursor >= RULES_PRESET_ROWS && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
+    else if (screen->cursor >= RULES_PRESET_ROWS && screen->cursor < RULES_IV_ROW && JOY_NEW(DPAD_LEFT | DPAD_RIGHT | A_BUTTON))
     {
         PlaySE(SE_SELECT);
         screen->rules ^= 1 << (screen->cursor - RULES_PRESET_ROWS);
@@ -3150,6 +3400,9 @@ void CB2_RogueRules(void)
     // rows of today (a HARDCORE pick saved before v1.2.8 gets row 8).
     screen->rules = record->rulesBits & RULES_ALL;
     screen->ivRule = record->ivRule < IV_RULE_COUNT ? record->ivRule : IV_RULE_RANDOM;
+    screen->randomize = record->randomizeBits & (ROGUE_SHUFFLE_ALL | (3 << ROGUE_SHUFFLE_REGIONAL_SHIFT));
+    if (ROGUE_SHUFFLE_REGIONAL(screen->randomize) >= ROGUE_REGIONAL_COUNT)
+        screen->randomize &= ROGUE_SHUFFLE_ALL;
     if (record->rulesPreset < ROGUE_PRESET_COUNT)
         screen->rules = Rogue_PresetRules(record->rulesPreset);
     RulesChanged(screen);

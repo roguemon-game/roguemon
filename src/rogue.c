@@ -620,6 +620,13 @@ IWRAM_DATA u16 gRogueTestParty[PARTY_SIZE][3] = {0}; // (EWRAM is full)
 // MON_DATA order (HP, Atk, Def, Speed, SpAtk, SpDef), read from a real
 // League team (leaderbench.py --evs).
 IWRAM_DATA u8 gRogueTestEvs[NUM_STATS] = {0};
+// Tests: a shuffle (content key) to give the run before its region is
+// built, saved in the record as a run's own would be. 0 leaves the record's.
+// There is no way for a player to set one yet.
+IWRAM_DATA u16 gRogueTestContentKey = 0;
+// With it, the parts and REGIONAL FORMS (the shuffle bits); 0: every
+// part, no regional forms.
+IWRAM_DATA u8 gRogueTestShuffleBits = 0;
 
 static IWRAM_DATA struct Trainer sTrainer = {0}; // these three in IWRAM: EWRAM is full
 static IWRAM_DATA struct TrainerMon sTrainerParty[PARTY_SIZE] = {0};
@@ -1211,27 +1218,65 @@ static void EnsureGymCounter(u32 *rng, u32 gym)
     }
 }
 
-static void GenerateContent(u32 seed)
+// The regional first forms (sRegionalStarters, FROM FAR AWAY) as stand-ins
+// for their base species (REGIONAL FORMS): SOME now and then,
+// MANY whenever one fits. Never stronger than the slot allows (maxBst, and
+// the pool's 500), and drawn from a hash, not a stream, so NONE and the
+// other rows draw exactly what they would without it.
+static u16 RegionalStandIn(u16 species, u32 salt, u32 part, u32 maxBst)
 {
-    u32 rng = RogueRng_Hash(seed, 7);
-    u32 i, j;
+    u32 forms = RogueGen_RegionalForms(), i, n = 0, h;
+    u16 found[2];
+    if (forms == ROGUE_REGIONAL_NONE || sRegion.seed == ROGUE_RUN0_SEED)
+        return species;
+    for (i = 0; i < ARRAY_COUNT(sRegionalStarters) && n < ARRAY_COUNT(found); i++)
+    {
+        u16 form = sRegionalStarters[i];
+        if (GET_BASE_SPECIES_ID(form) == species && IsSpeciesEnabled(form)
+         && SpeciesBst(form) <= 500 && SpeciesBst(form) <= maxBst)
+            found[n++] = form;
+    }
+    if (n == 0)
+        return species;
+    h = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, part) ^ 0x5E610000, salt);
+    if (forms == ROGUE_REGIONAL_SOME && h % 3 != 0)
+        return species;
+    return found[(h >> 8) % n];
+}
 
-    BuildPool();
+// Whether the areas before a gym hold a wild Pokemon that hits its leader
+// hard, as EnsureGymCounter checks (gym 8 and on: TRUE).
+static bool32 GymCounterHolds(u32 gym)
+{
+    enum Type leaderType;
+    u32 common = gym < 2 ? 2 : WILD_SPECIES_PER_AREA, i, j;
+    if (gym >= ROGUE_NUM_GYMS)
+        return TRUE;
+    leaderType = sLeaders[sGymLeaders[gym]].type;
+    for (i = 0; i < sRegion.nPlaces; i++)
+    {
+        const struct RoguePlace *p = &sRegion.places[i];
+        if (p->kind == RPLACE_TOWN || p->area == 0xFF || p->badges != gym)
+            continue;
+        for (j = 0; j < common; j++)
+            if (CountersType(sWildSpecies[p->area][j], leaderType))
+                return TRUE;
+    }
+    return FALSE;
+}
 
-    // Twelve leaders of twelve different types: eight gyms and the Elite
-    // Four (src/rogue_gen_people.h, so the host tools know them too). The
-    // draw has its own stream, and the content stream steps as it did for
-    // the pool of 20 before the Kanto leaders came, so the starters and wild
-    // Pokemon of a region stay as they were.
-    for (i = 0; i < 19; i++)
-        RogueRng_Next(&rng);
-    RogueGen_RegionLeaders(&sRegion, sGymLeaders, sE4);
-
+static void DrawStarters(u32 *rng)
+{
+    u32 i;
     for (i = 0; i < 3; i++)
-        sStarterBase[i] = PickEnabled(&rng, sStarters[i], ARRAY_COUNT(sStarters[0]));
-    sStarterExtra[0] = PickEnabled(&rng, sPartnerStarters, ARRAY_COUNT(sPartnerStarters));
-    sStarterExtra[1] = PickEnabled(&rng, sDragonStarters, ARRAY_COUNT(sDragonStarters));
+        sStarterBase[i] = PickEnabled(rng, sStarters[i], ARRAY_COUNT(sStarters[0]));
+    sStarterExtra[0] = PickEnabled(rng, sPartnerStarters, ARRAY_COUNT(sPartnerStarters));
+    sStarterExtra[1] = PickEnabled(rng, sDragonStarters, ARRAY_COUNT(sDragonStarters));
+}
 
+static void DrawWild(u32 *wild)
+{
+    u32 i, j;
     for (i = 0; i < sRegion.nAreas; i++)
     {
         const struct RoguePlace *p = AreaPlaceOf(i);
@@ -1245,15 +1290,15 @@ static void GenerateContent(u32 seed)
             {
                 enum Type type = TYPE_NONE;
                 if (p->kind == RPLACE_CAVE)
-                    type = sCaveTypes[RogueRng_Range(&rng, ARRAY_COUNT(sCaveTypes))];
-                else if (p->type < RROUTE_COUNT && RogueRng_Range(&rng, 2))
+                    type = sCaveTypes[RogueRng_Range(wild, ARRAY_COUNT(sCaveTypes))];
+                else if (p->type < RROUTE_COUNT && RogueRng_Range(wild, 2))
                 {
-                    type = sRouteTypes[p->type][RogueRng_Range(&rng, 4)];
+                    type = sRouteTypes[p->type][RogueRng_Range(wild, 4)];
                     // Ash fields are volcanic.
                     if (p->type == RROUTE_DESERT && p->theme == RTHEME_ASH && type == TYPE_ROCK)
                         type = TYPE_FIRE;
                 }
-                sWildSpecies[i][j] = PickSpeciesFor(&rng, type, sWildMinBst[tier], sWildMaxBst[tier], p);
+                sWildSpecies[i][j] = PickSpeciesFor(wild, type, sWildMinBst[tier], sWildMaxBst[tier], p);
             } while ((InList(sWildSpecies[i], j, sWildSpecies[i][j]) || (tries < 40 && !WildFits(sWildSpecies[i][j], p)))
                      && ++tries < 50);
         }
@@ -1262,7 +1307,12 @@ static void GenerateContent(u32 seed)
     // leader's hard, the way Emerald puts Lotad, Seedot and Shroomish on the
     // routes before Roxanne.
     for (i = 0; i < ROGUE_NUM_GYMS; i++)
-        EnsureGymCounter(&rng, i);
+        EnsureGymCounter(wild, i);
+}
+
+static void DrawWater(u32 *water)
+{
+    u32 i, j;
     for (i = 0; i < 2; i++)
     {
         for (j = 0; j < FISH_SPECIES; j++)
@@ -1270,7 +1320,7 @@ static void GenerateContent(u32 seed)
             u32 tries = 0;
             do
             {
-                sFishSpecies[i][j] = PickSpecies(&rng, TYPE_WATER, 0, i ? 500 : 420);
+                sFishSpecies[i][j] = PickSpecies(water, TYPE_WATER, 0, i ? 500 : 420);
             } while (InList(sFishSpecies[i], j, sFishSpecies[i][j]) && ++tries < 50);
         }
         for (j = 0; j < SURF_SPECIES; j++)
@@ -1278,11 +1328,41 @@ static void GenerateContent(u32 seed)
             u32 tries = 0;
             do
             {
-                sSurfSpecies[i][j] = PickSpecies(&rng, TYPE_WATER, i ? 300 : 0, i ? 500 : 430);
+                sSurfSpecies[i][j] = PickSpecies(water, TYPE_WATER, i ? 300 : 0, i ? 500 : 430);
             } while ((InList(sSurfSpecies[i], j, sSurfSpecies[i][j]) || InList(sFishSpecies[i], FISH_SPECIES, sSurfSpecies[i][j])) && ++tries < 50);
         }
     }
+}
 
+// REGIONAL FORMS in the grass and caves, after the draw.
+static void PlaceRegionalForms(void)
+{
+    u32 i, j;
+    for (i = 0; i < sRegion.nAreas; i++)
+    {
+        const struct RoguePlace *p = AreaPlaceOf(i);
+        u32 tier = p->tier < NUM_TIERS ? p->tier : NUM_TIERS - 1;
+        if (p->kind == RPLACE_TOWN)
+            continue;
+        for (j = 0; j < WILD_SPECIES_PER_AREA; j++)
+        {
+            u16 base = sWildSpecies[i][j];
+            u16 form = RegionalStandIn(base, 31500 + i * 16 + j, ROGUE_SHUFFLE_WILD, sWildMaxBst[tier]);
+            bool32 held;
+            if (form == base || !WildFits(form, p) || InList(sWildSpecies[i], WILD_SPECIES_PER_AREA, form))
+                continue;
+            // The counter before the area's gym stays one (EnsureGymCounter).
+            held = GymCounterHolds(p->badges);
+            sWildSpecies[i][j] = form;
+            if (held && !GymCounterHolds(p->badges))
+                sWildSpecies[i][j] = base;
+        }
+    }
+}
+
+static void DrawTrainerNames(u32 *names)
+{
+    u32 i;
     // A different name for every generated trainer in the run: route,
     // cave and dungeon trainers, gym trainers, the battling family and the
     // Seashore House's, and the dojo's (the villains are GRUNTs, the pairs
@@ -1315,7 +1395,7 @@ static void GenerateContent(u32 seed)
             female = (TrainerClass(slot)->gender == FEMALE);
             used = female ? usedFemale : usedMale;
             n = female ? ARRAY_COUNT(sFemaleNames) : ARRAY_COUNT(sMaleNames);
-            k = RogueRng_Range(&rng, n);
+            k = RogueRng_Range(names, n);
             for (tries = 0; tries < n && ((used[k / 32] >> (k % 32)) & 1); tries++)
                 k = (k + 1) % n;
             if (tries == n)
@@ -1324,6 +1404,52 @@ static void GenerateContent(u32 seed)
             sTrainerNames[store] = k;
         }
     }
+}
+
+static void GenerateContent(u32 seed)
+{
+    // One shared stream for the starters, the wild Pokemon, the water's
+    // and the trainers' names, as regions have always drawn them. With a
+    // shuffle, the RANDOMIZE page's parts are drawn again, each from a
+    // stream of its own (RogueGen_ContentSeedFor), over the region's own
+    // draw: a part left as the region's own is exactly the region's.
+    u32 rng = RogueRng_Hash(seed, 7);
+    u32 i;
+
+    BuildPool();
+
+    // Twelve leaders of twelve different types: eight gyms and the Elite
+    // Four (src/rogue_gen_people.h, so the host tools know them too). The
+    // draw has its own stream, and the content stream steps as it did for
+    // the pool of 20 before the Kanto leaders came, so the starters and wild
+    // Pokemon of a region stay as they were.
+    for (i = 0; i < 19; i++)
+        RogueRng_Next(&rng);
+    RogueGen_RegionLeaders(&sRegion, sGymLeaders, sE4);
+
+    DrawStarters(&rng);
+    DrawWild(&rng);
+    DrawWater(&rng);
+    DrawTrainerNames(&rng);
+
+    if (RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_STARTERS) != seed)
+    {
+        u32 own = RogueRng_Hash(RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_STARTERS), 7000);
+        DrawStarters(&own);
+    }
+    if (RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_WILD) != seed)
+    {
+        u32 own = RogueRng_Hash(RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_WILD), 7001);
+        DrawWild(&own);
+        own = RogueRng_Hash(RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_WILD), 7002);
+        DrawWater(&own);
+    }
+    if (RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_TRAINERS) != seed)
+    {
+        u32 own = RogueRng_Hash(RogueGen_ContentSeedFor(seed, ROGUE_SHUFFLE_TRAINERS), 7003);
+        DrawTrainerNames(&own);
+    }
+    PlaceRegionalForms();
 }
 
 // ---------------------------------------------------------------------------
@@ -1381,7 +1507,10 @@ bool32 Rogue_AllowRivalDouble(void)
 
 static u32 TrainerSlotRng(u32 slot)
 {
-    return RogueRng_Hash(sRegion.seed, 5000 + slot);
+    // Leaders, the Elite Four and the Champion are LEADER TEAMS on the
+    // RANDOMIZE page; every other trainer is TRAINERS.
+    u32 part = (slot >= ROGUE_SLOT_LEADER_0 && slot <= ROGUE_SLOT_CHAMPION) ? ROGUE_SHUFFLE_LEADERS : ROGUE_SHUFFLE_TRAINERS;
+    return RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, part), 5000 + slot);
 }
 
 // The dungeon a trainer slot belongs to, or -1.
@@ -1620,7 +1749,7 @@ u8 Rogue_RouteNear(u8 place)
 // town hints at what is ahead.
 static u16 TownMonSpecies(const struct RoguePlace *p, const struct RogueObj *o)
 {
-    u32 rng = RogueRng_Hash(sRegion.seed, 8500 + p->number * 16 + o->slot);
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_WILD), 8500 + p->number * 16 + o->slot);
     const struct RoguePlace *route = &sRegion.places[Rogue_RouteNear(p - sRegion.places)];
     return sWildSpecies[route->area % ROGUE_MAX_AREAS][RogueRng_Range(&rng, WILD_SPECIES_PER_AREA)];
 }
@@ -2582,6 +2711,7 @@ static u32 DungeonWayDistance(void)
 // route was made on the spot (seed 10394: 109 frames).
 #define WANT_NONE 0xFFFF
 #define SIDE_LATER 32
+#define AWAY_LATER 64
 static u32 Want(u32 place)
 {
     u32 i, n, home, d, f, best = WANT_NONE;
@@ -2604,10 +2734,17 @@ static u32 Want(u32 place)
     {
         if (near[i] == place)
             return 0;
-        // On a floor only the way back out matters.
-        if (home == sCurrentPlace && EdgeJoined(near[i], place))
+        // On a floor (or indoors) the maps beyond come after the floors, the
+        // way on first (places are numbered along the main road): the
+        // player's spot there says nothing about the edges. Before, nothing
+        // beyond was made in a hideout, and the player came out by the way
+        // on with two routes still to make (seed 302: 112 frames on the spot).
+        if (EdgeJoined(near[i], place))
         {
-            d = 1 + EdgeDistance(near[i]);
+            if (home == sCurrentPlace)
+                d = 1 + EdgeDistance(near[i]);
+            else
+                d = 1 + AWAY_LATER + (place < home ? AWAY_LATER : 0);
             if (sRegion.places[near[i]].side && !sRegion.places[home].side)
                 d += SIDE_LATER;
             if (d < best)
@@ -2915,7 +3052,7 @@ static u32 NextToGenerate(u32 *want)
             best = near[i];
             bestWant = 0;
         }
-        for (j = 0; j < p->nLinks && home == sCurrentPlace; j++)
+        for (j = 0; j < p->nLinks; j++)
         {
             u32 t = p->links[j].target;
             w = Want(t);
@@ -3119,6 +3256,15 @@ static struct MapSlot *EnsureFloor(u32 dungeon, u32 floor)
         floor = 1;
     if (floor > sRegion.dungeons[dungeon].nFloors)
         floor = sRegion.dungeons[dungeon].nFloors;
+    // A floor in the cache is never the job's slot, so the job goes on, as
+    // in EnsurePlace. Dropping it here on every header lookup in a hideout
+    // threw away the map ahead again and again, and the player then waited
+    // for all of it at the edge.
+    if ((s = CachedFloor(FLOOR_SLOT, dungeon, floor)) != NULL)
+    {
+        s->age = ++sAge;
+        return s;
+    }
     // A job making anything but this floor is dropped (see EnsurePlace).
     if (sJobActive && !(sJobPlace == FLOOR_AHEAD && sWantDungeon == dungeon && sWantFloor == floor))
         AbandonJob();
@@ -3195,15 +3341,123 @@ static bool32 RegionReadyFor(u32 seed);
 static void ForgetMaps(void);
 static void PrewarmSavedMap(void);
 
+// The run's shuffle, from the record (a test's first, kept there; 0xFFFF
+// sets none). Read as it stands, without setting the record up: a record
+// without the shuffle's block has none.
+static u16 RunContentKey(void)
+{
+    struct RogueRecord *record = (struct RogueRecord *)gSaveBlock2Ptr->hallRecords1P;
+    if (gRogueTestContentKey != 0)
+    {
+        record = Rogue_GetRecord();
+        record->contentKey = gRogueTestContentKey == 0xFFFF ? 0 : gRogueTestContentKey;
+        record->shuffleBits = gRogueTestShuffleBits != 0 ? gRogueTestShuffleBits : ROGUE_SHUFFLE_ALL;
+    }
+    if (record->magic != ROGUE_RECORD_MAGIC || record->ext5Magic != ROGUE_RECORD_EXT5_MAGIC)
+        return 0;
+    return record->contentKey;
+}
+
+// The parts the run's shuffle re-rolls and its REGIONAL FORMS,
+// 0 without a shuffle. A record from step 2's test beta has a key and no
+// parts: every part, as that beta shuffled.
+static u8 RunShuffleBits(void)
+{
+    struct RogueRecord *record = (struct RogueRecord *)gSaveBlock2Ptr->hallRecords1P;
+    if (RunContentKey() == 0)
+        return 0;
+    if (record->ext6Magic != ROGUE_RECORD_EXT6_MAGIC)
+        return ROGUE_SHUFFLE_ALL;
+    return record->shuffleBits;
+}
+
+// The shuffle on the professor's map. It is the record's, so it
+// goes into the new game with the record (Rogue_StashRecord) and is saved
+// with the run. Setting it builds nothing: the map is the same either way,
+// and the new game builds the region's POKeMON with it, behind the loading
+// screen.
+u16 Rogue_GetShuffle(void)
+{
+    return RunContentKey() != 0 && RunShuffleBits() != 0 ? RunContentKey() : 0;
+}
+
+void Rogue_SetShuffle(u16 key, u8 bits)
+{
+    struct RogueRecord *record = Rogue_GetRecord();
+    record->contentKey = bits != 0 ? key : 0;
+    record->shuffleBits = key != 0 ? bits : 0;
+}
+
+// SHUFFLED: a new shuffle, never the one just shown, of the RANDOMIZE
+// page's parts, or every part when the page has none.
+void Rogue_RollShuffle(void)
+{
+    u16 old = RunContentKey(), key;
+    u8 bits = Rogue_GetRecord()->randomizeBits;
+    u32 tries = 0;
+    do
+        key = (Random32() ^ gMain.vblankCounter1) % ROGUE_SHUFFLE_KEY_MAX + 1;
+    while (key == old && ++tries < 8);
+    if ((bits & (ROGUE_SHUFFLE_ALL | (3 << ROGUE_SHUFFLE_REGIONAL_SHIFT))) == 0)
+        bits = ROGUE_SHUFFLE_ALL;
+    Rogue_SetShuffle(key, bits);
+}
+
+// A region shown on the map starts with the RANDOMIZE page's picks: the
+// region's own when they are all REGION'S OWN and NONE (the default), else a
+// new shuffle of them.
+static void ShuffleFromPicks(void)
+{
+    u8 bits = Rogue_GetRecord()->randomizeBits & (ROGUE_SHUFFLE_ALL | (3 << ROGUE_SHUFFLE_REGIONAL_SHIFT));
+    if (ROGUE_SHUFFLE_REGIONAL(bits) >= ROGUE_REGIONAL_COUNT)
+        bits &= ROGUE_SHUFFLE_ALL;
+    if (bits == 0)
+        Rogue_SetShuffle(0, 0);
+    else
+        Rogue_RollShuffle();
+}
+
+// The second prompt of TYPE NAME: a friend's shuffle code, or nothing for
+// the region's own POKeMON. A code that fails its check gives the region's
+// own and says why (ROGUE_CODE_*), rather than another game.
+u32 Rogue_TypedShuffle(const u8 *code)
+{
+    char ascii[12];
+    u16 key;
+    u8 bits;
+    u32 result;
+    *Rogue_GameToAscii(ascii, code, sizeof(ascii) - 1) = 0;
+    result = RogueGen_ParseShuffleCode(ascii, &key, &bits);
+    Rogue_SetShuffle(key, bits);
+    return result;
+}
+
+// The run's shuffle code (RQ7BX) into dest, FALSE when it has none (RUN 0
+// never has one).
+bool32 Rogue_ShuffleCode(u8 *dest)
+{
+    char code[ROGUE_SHUFFLE_CODE_LEN + 1];
+    u16 key = Rogue_GetShuffle();
+    if (key == 0 || Rogue_GetSeed() == ROGUE_RUN0_SEED)
+        return FALSE;
+    RogueGen_ShuffleCode(key, RunShuffleBits(), code);
+    *Rogue_CopyAscii(dest, (const u8 *)code) = EOS;
+    return TRUE;
+}
+
 static void EnsureRegion(void)
 {
     u32 seed = Rogue_GetSeed();
     u32 mix = VarGet(VAR_ROGUE_DEX_MIX);
+    u16 key = Rogue_GetShuffle();
+    u8 bits = key != 0 ? RunShuffleBits() : 0;
     if (mix >= ROGUE_MIX_COUNT)
         mix = ROGUE_MIX_CLASSIC;
-    if (sRegionReady && sRegion.seed == seed && sRegionMix == mix)
+    if (sRegionReady && sRegion.seed == seed && sRegionMix == mix && RogueGen_ContentKey() == key
+     && RogueGen_ShuffleBits() == bits)
         return;
     AbandonJob();
+    RogueGen_SetShuffle(key, bits);
     // (Behind the loading screen, when it is up: src/rogue_loading.c.)
     Rogue_LoadingStage(70, 140);
     RogueGen_BuildRegion(&sRegion, seed);
@@ -3970,7 +4224,7 @@ static s32 RareFindArea(void)
 static u16 RareFindSpecies(s32 area)
 {
     const struct RoguePlace *p = &sRegion.places[AreaPlace(area)];
-    u32 rng = RogueRng_Hash(sRegion.seed, 9420), tries;
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_WILD), 9420), tries;
     u16 species = SPECIES_EEVEE;
     for (tries = 0; tries < 20; tries++)
     {
@@ -4693,7 +4947,7 @@ static u16 FirstRivalCounter(u16 player, u32 *rng)
 static u16 RivalStarter(void)
 {
     u32 value = VarGet(VAR_ROGUE_STARTER);
-    u32 rng = RogueRng_Hash(sRegion.seed, 77);
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_STARTERS), 77);
     u32 kind = (value & ROGUE_STARTER_NEW) ? (value >> ROGUE_STARTER_KIND_SHIFT) & 0xF : value;
     if (kind <= ROGUE_STARTER_WATER)
         return sStarterBase[(kind + 1) % 3];
@@ -4709,7 +4963,7 @@ static u16 RivalStarter(void)
 static u16 RivalSecondCounter(void)
 {
     u32 value = VarGet(VAR_ROGUE_STARTER);
-    u32 rng = RogueRng_Hash(sRegion.seed, 78);
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_STARTERS), 78);
     u32 kind = (value >> ROGUE_STARTER_KIND_SHIFT) & 0xF;
     u16 counter;
     if (!(value & ROGUE_STARTER_NEW) || kind <= ROGUE_STARTER_WATER)
@@ -4833,7 +5087,7 @@ static u8 RivalPartnerGender(u16 species)
         return TRAINER_MON_MALE;
     if (ratio == MON_FEMALE)
         return TRAINER_MON_FEMALE;
-    return RogueRng_Hash(sRegion.seed, 41900) % MON_FEMALE < ratio ? TRAINER_MON_FEMALE : TRAINER_MON_MALE;
+    return RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_STARTERS), 41900) % MON_FEMALE < ratio ? TRAINER_MON_FEMALE : TRAINER_MON_MALE;
 }
 
 // How strong a route or gym trainer's Pokemon may be, by level, as base
@@ -5687,7 +5941,7 @@ static u32 BuildDojoTrainer(u32 slot, u32 *rng)
     const struct ClassDef *class = &sClasses[sDojoClasses[which]];
     u32 level = sRegion.aceLevel[BadgeStep()] > 8 ? sRegion.aceLevel[BadgeStep()] - 8 : 2, size = which == 2 ? 3 : 2;
     u32 tier = p->tier < NUM_TIERS ? p->tier : NUM_TIERS - 1, i, lo, hi;
-    u32 name = RogueRng_Hash(sRegion.seed, 23300 + which);
+    u32 name = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_TRAINERS), 23300 + which);
     if (level < p->level)
         level = p->level;
     level += which + (which == 2);
@@ -5730,7 +5984,7 @@ static u32 BuildFeatureTrainer(u32 slot, u32 *rng)
     const struct RoguePlace *p = &sRegion.places[place < sRegion.nPlaces ? place : 0];
     const struct ClassDef *class = FeatureClass(slot);
     u32 tier = p->tier < NUM_TIERS ? p->tier : NUM_TIERS - 1, level = p->level, size, i, lo, hi;
-    u32 name = RogueRng_Hash(sRegion.seed, 42600 + slot);
+    u32 name = RogueRng_Hash(RogueGen_ContentSeedFor(sRegion.seed, ROGUE_SHUFFLE_TRAINERS), 42600 + slot);
     if (slot < ROGUE_SLOT_FAMILY_0)
     {
         size = tier <= 3 ? 2 : tier <= 6 ? 3 : 4;
@@ -6222,6 +6476,18 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
                   || SpeciesHasType(species, TYPE_GRASS) || SpeciesHasType(species, TYPE_FIRE)
                   || SpeciesHasType(species, TYPE_WATER)))); tries++)
                 species = PickTrainerSpecies(&rng, type, monLevel, lo, hi, maxBst, tier >= 6);
+            // REGIONAL FORMS: a regional form in its base
+            // species' place, keeping the trainer's type, the early-road
+            // rules above and the band.
+            {
+                u16 form = RegionalStandIn(species, 32000 + slot * 8 + i, ROGUE_SHUFFLE_TRAINERS, maxBst);
+                if (form != species && (type == TYPE_NONE || SpeciesHasType(form, type)) && LineFitsLevel(form, monLevel)
+                 && SpeciesBst(EvolveForLevel(form, monLevel, tier >= 6)) <= hi
+                 && !(slot < ROGUE_SLOT_GYM_0 && ((tier <= 3 && SpeciesHasType(form, TYPE_GHOST))
+                      || (tier == 0 && (SpeciesHasType(form, TYPE_STEEL) || SpeciesHasType(form, TYPE_GRASS)
+                                        || SpeciesHasType(form, TYPE_FIRE) || SpeciesHasType(form, TYPE_WATER))))))
+                    species = form;
+            }
             // Emerald's route trainers have low IVs; a gym's own trainers
             // are better raised.
             SetPartyMon(i, species, monLevel, slot >= ROGUE_SLOT_GYM_0 ? 8 + tier : tier, tier >= 6);
@@ -7518,7 +7784,7 @@ void Rogue_PlantBerries(void)
     EnsureRegion();
     for (i = 0; i < sRegion.nBerries; i++)
     {
-        u32 rng = RogueRng_Hash(Rogue_GetSeed(), 9500 + i);
+        u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_ITEMS), 9500 + i);
         u16 item = sBerries[RogueRng_Range(&rng, ARRAY_COUNT(sBerries))];
         PlantBerryTree(1 + i, ItemIdToBerryType(item), BERRY_STAGE_BERRIES, FALSE);
     }
@@ -7599,7 +7865,15 @@ static EWRAM_DATA u8 sDailyDate[3] = {0};
 
 // mix: a run code's (or the DAILY REGION's) POKeDEX mix, or ROGUE_MIX_COUNT
 // for the choice.
+static void PrepareRegionShuffled(u32 seed, u32 mix, bool32 shuffle);
 static void PrepareRegion(u32 seed, u32 mix)
+{
+    PrepareRegionShuffled(seed, mix, TRUE);
+}
+
+// shuffle FALSE: the region's own whatever the RANDOMIZE page says (the
+// DAILY REGION, the same for everyone).
+static void PrepareRegionShuffled(u32 seed, u32 mix, bool32 shuffle)
 {
     // A normal run, unless the menu asks for RUN 0 or ENDLESS after this.
     VarSet(VAR_ROGUE_RUN_KIND, ROGUE_RUN_KIND_NORMAL);
@@ -7607,6 +7881,12 @@ static void PrepareRegion(u32 seed, u32 mix)
     sPendingSeed = seed + 1;
     sPendingMix = mix < ROGUE_MIX_COUNT ? mix + 1 : 0;
     SetSavedSeed(seed);
+    // Each region he shows starts with the RANDOMIZE page's picks: its own
+    // POKeMON by default (SHUFFLED and TYPE NAME's second prompt change it).
+    if (shuffle)
+        ShuffleFromPicks();
+    else
+        Rogue_SetShuffle(0, 0);
     // The POKeDEX chosen in UNLOCKS (or the run code's), for the region he
     // shows.
     VarSet(VAR_ROGUE_DEX_MIX, mix < ROGUE_MIX_COUNT ? mix : Rogue_GetDexChoice());
@@ -7671,7 +7951,7 @@ void Rogue_PrepareDailyRegion(void)
     year = ConvertBcdToBinary(rtc.year);
     month = ConvertBcdToBinary(rtc.month);
     day = ConvertBcdToBinary(rtc.day);
-    PrepareRegion(Rogue_DailySeed(2000 + year, month, day), ROGUE_MIX_CLASSIC);
+    PrepareRegionShuffled(Rogue_DailySeed(2000 + year, month, day), ROGUE_MIX_CLASSIC, FALSE);
     sDailyDate[0] = year;
     sDailyDate[1] = month;
     sDailyDate[2] = day;
@@ -7680,6 +7960,26 @@ void Rogue_PrepareDailyRegion(void)
 bool32 Rogue_IsDailyRegion(void)
 {
     return sDailyDate[1] != 0 && sPendingSeed != 0;
+}
+
+// The DAILY SHUFFLE: the date's shuffle, the same for everyone
+// that day, as the region is. Every part re-rolled and SOME regional forms,
+// whatever the player's RANDOMIZE page says. Its own hash salt, so it never
+// follows the region's. tools/roguemon/dailytest.py --shuffle pins a few.
+u16 Rogue_DailyShuffleKey(u32 year, u32 month, u32 day)
+{
+    return RogueRng_Hash(year * 10000 + month * 100 + day, 0x5AF1) % ROGUE_SHUFFLE_KEY_MAX + 1;
+}
+
+#define DAILY_SHUFFLE_BITS (ROGUE_SHUFFLE_ALL | (ROGUE_REGIONAL_SOME << ROGUE_SHUFFLE_REGIONAL_SHIFT))
+
+// The DAILY REGION's POKeMON row: OWN (the default) or the DAILY SHUFFLE.
+void Rogue_SetDailyShuffle(bool32 on)
+{
+    if (on && Rogue_IsDailyRegion())
+        Rogue_SetShuffle(Rogue_DailyShuffleKey(2000 + sDailyDate[0], sDailyDate[1], sDailyDate[2]), DAILY_SHUFFLE_BITS);
+    else
+        Rogue_SetShuffle(0, 0);
 }
 
 // The DAILY REGION's date, as "OCT 20, 2026".
@@ -7708,6 +8008,7 @@ void Rogue_PrepareRun0(void)
     sPendingSeed = ROGUE_RUN0_SEED + 1;
     sPendingMix = 0;
     SetSavedSeed(ROGUE_RUN0_SEED);
+    Rogue_SetShuffle(0, 0);
     VarSet(VAR_ROGUE_RUN_KIND, ROGUE_RUN_KIND_RUN0);
     VarSet(VAR_ROGUE_DEX_MIX, ROGUE_MIX_GLOBAL);
 }
@@ -7722,6 +8023,7 @@ void Rogue_PrepareEndlessRun(void)
     sPendingSeed = seed + 1;
     sPendingMix = 0;
     SetSavedSeed(seed);
+    Rogue_SetShuffle(0, 0);
     VarSet(VAR_ROGUE_DEX_MIX, Rogue_GetDexChoice());
     VarSet(VAR_ROGUE_RUN_KIND, ROGUE_RUN_KIND_ENDLESS);
 }
@@ -7744,6 +8046,7 @@ void Rogue_NewGame(void)
     {
         seed = PickNewSeed();
         sDescribedSeed = 0;
+        ShuffleFromPicks(); // (no map shown: the RANDOMIZE page's picks)
     }
     sPendingMix = 0;
 
@@ -7854,7 +8157,8 @@ static bool32 RegionReadyFor(u32 seed)
     u32 mix = VarGet(VAR_ROGUE_DEX_MIX);
     if (mix >= ROGUE_MIX_COUNT)
         mix = ROGUE_MIX_CLASSIC;
-    return sRegionReady && sRegion.seed == seed && sRegionMix == mix;
+    return sRegionReady && sRegion.seed == seed && sRegionMix == mix && RogueGen_ContentKey() == Rogue_GetShuffle()
+        && RogueGen_ShuffleBits() == (Rogue_GetShuffle() != 0 ? RunShuffleBits() : 0);
 }
 
 // Drops the maps made for the region and the job making one, keeping the
@@ -8230,7 +8534,7 @@ u16 Rogue_FirstForm(u16 species)
 // species (another row's) when it can.
 static u16 RollOwn(u32 salt, const u16 *list, u32 count, u16 skip)
 {
-    u32 rng = RogueRng_Hash(Rogue_GetSeed(), salt), tries;
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_STARTERS), salt), tries;
     u16 species = list[0];
     for (tries = 0; tries < 32; tries++)
     {

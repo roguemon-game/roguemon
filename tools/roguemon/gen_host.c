@@ -1,5 +1,12 @@
 // Host build of the region generator for previews and checks.
-// Usage: gen_host SEED OUTDIR
+// Usage: gen_host [--shuffle N [--bits B]] SEED OUTDIR
+// --shuffle N (before the other arguments, any mode) builds the region with
+// the shuffle (content key) N: the same map, its Pokemon, trainers and items
+// re-rolled (RogueGen_ContentSeedFor). 0, the default, is no shuffle.
+// --bits B (ROGUE_SHUFFLE_BITS=B) after it: only the RANDOMIZE page's parts
+// in B (ROGUE_SHUFFLE_*, REGIONAL FORMS from bit 6); every part without it.
+// gen_host --code KEY BITS prints the shuffle code; gen_host --parse CODE
+// prints "RESULT KEY BITS" (ROGUE_CODE_*), for codetest.py.
 // Writes OUTDIR/mapN.bin (one per place) and OUTDIR/region.txt describing the
 // plan, each map's size and its events.
 // gen_host --script SEED [OUTFILE] prints every line of text the region can
@@ -152,6 +159,48 @@ static int DumpScript(u32 seed, const char *path)
 
 int main(int argc, char **argv)
 {
+    // --shuffle N comes first and is taken off before the rest is read;
+    // ROGUE_SHUFFLE=N does the same for tools that run gen_host themselves
+    // (check_seeds.py --shuffle, load_region).
+    if (argc > 3 && strcmp(argv[1], "--code") == 0)
+    {
+        char code[ROGUE_SHUFFLE_CODE_LEN + 1];
+        RogueGen_ShuffleCode((u16)strtoul(argv[2], NULL, 0), (u8)strtoul(argv[3], NULL, 0), code);
+        printf("%s\n", code);
+        return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "--parse") == 0)
+    {
+        // Every further argument, one line each.
+        int k;
+        for (k = 2; k < argc; k++)
+        {
+            u16 key;
+            u8 bits;
+            u32 result = RogueGen_ParseShuffleCode(argv[k], &key, &bits);
+            printf("%u %u %u\n", result, key, bits);
+        }
+        return 0;
+    }
+    if (getenv("ROGUE_SHUFFLE"))
+        RogueGen_SetShuffle((u16)strtoul(getenv("ROGUE_SHUFFLE"), NULL, 0),
+                            getenv("ROGUE_SHUFFLE_BITS") ? (u8)strtoul(getenv("ROGUE_SHUFFLE_BITS"), NULL, 0) : ROGUE_SHUFFLE_ALL);
+    if (argc > 2 && strcmp(argv[1], "--shuffle") == 0)
+    {
+        u16 key = (u16)strtoul(argv[2], NULL, 0);
+        u8 bits = ROGUE_SHUFFLE_ALL;
+        argv[2] = argv[0];
+        argv += 2;
+        argc -= 2;
+        if (argc > 2 && strcmp(argv[1], "--bits") == 0)
+        {
+            bits = (u8)strtoul(argv[2], NULL, 0);
+            argv[2] = argv[0];
+            argv += 2;
+            argc -= 2;
+        }
+        RogueGen_SetShuffle(key, bits);
+    }
     // --run0 stands for RUN 0's seed (include/rogue_run0_region.h); ROGUE_RUN0_ACT,
     // ROGUE_RUN0_VISIT and ROGUE_RUN0_STATE give the story's state.
     u32 seed = argc > 1 ? (strcmp(argv[1], "--run0") == 0 ? ROGUE_RUN0_SEED : strtoul(argv[1], NULL, 0)) : 1;

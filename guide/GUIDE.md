@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.11-beta
+Version 1.2.12-beta
 
 ## What Roguémon is
 
@@ -23,7 +23,7 @@ To update to a new version, patch a clean Emerald ROM with the new patch and giv
 ### The title menu
 
 - **NEW RUN** starts a new region. If a run is saved, the game warns you first: starting a new run ends the saved one. Then the RULES screen asks how you want to play (see "Rules").
-  Press left or right on it to turn it into **DAILY REGION**: one region a day, the same for everyone who plays that day, with the CLASSIC POKéDEX mix. Prof. Birch tells you the date. It uses your console's or emulator's clock, so without a clock the row stays NEW RUN.
+  Press left or right on it to turn it into **DAILY REGION**: one region a day, the same for everyone who plays that day, with the CLASSIC POKéDEX mix. Prof. Birch tells you the date. It uses your console's or emulator's clock, so without a clock the row stays NEW RUN. On its map you can also pick the **DAILY SHUFFLE** (see "Shuffle codes").
 - **CONTINUE RUN** appears while a run is in progress.
 - **UNLOCKS** appears once you have played a run. It shows your unlocks, feats and legends (see "The record and unlocks").
 - **OPTION** works as in Emerald.
@@ -36,7 +36,8 @@ On your first run, Prof. Birch explains the game and asks your name. Then he sho
 
 - **YES** starts the run in that region.
 - **NO** grows a different region and shows it.
-- **TYPE NAME** lets you type a region's name, a friend's run code, or a theme word (see "Themed regions"), and go there.
+- **TYPE NAME** lets you type a region's name, a friend's run code, or a theme word (see "Themed regions"), and then a shuffle code (see "Shuffle codes"), and go there.
+- **POKéMON: OWN / SHUFFLED**, left of YES, keeps the region's own Pokémon or shuffles them (see "Shuffle codes").
 
 Pressing B on this screen does nothing, so mashing B through his text will not skip a region by accident.
 
@@ -59,6 +60,17 @@ The words:
 Any other word still leads to the same region every time.
 
 The same name always gives the same land, towns, trainers, leaders and items. The wild Pokémon also depend on your POKéDEX mix (see "The POKéDEX mix"). To share a run with a friend, give them its run code. When a run ends, the run page of the summary shows it, like `Run code: KALONA-N`: the region's name and a letter for the POKéDEX mix (C for CLASSIC, N for NATIONAL, G for GLOBAL). Typed with TYPE NAME, the code gives the same region with the same mix, whatever mix your friend picked. Prof. Birch will also remind you of the name and mix if you talk to him in his lab.
+
+### Shuffle codes
+
+A shuffle keeps a region's map (its land, towns, gyms and the gym leaders' types) and rolls new Pokémon, trainers and items for it. Two players with the same region and the same shuffle code play the same game.
+
+- **On Birch's map:** press LEFT from YES to reach **POKéMON: OWN**, then A. It turns to **POKéMON: SHUFFLED** and Birch names the shuffle code, like "Shuffle RQ7BX". Press A again for the region's own Pokémon, and once more for a new code. Which parts get shuffled is set on the RANDOMIZE page (see "RANDOMIZE and REGIONAL FORMS").
+- **Typing a friend's code:** choose TYPE NAME, type the region's name or run code, then type the 5-letter shuffle code on the second keyboard ("Shuffle code? (or none)"). Leave it blank for the region's own Pokémon. Codes never use I, O, 0 or 1, so the keyboard refuses them; SELECT switches between letters and digits.
+- **A wrong code:** codes carry a check, so most typos are caught. Birch then says "That code is wrong: own POKéMON." and the region keeps its own Pokémon. A code made by an older test version gets "That code is from another version." Codes match only between copies of the same version of the game.
+- **The DAILY SHUFFLE:** the DAILY REGION starts with its own Pokémon. Press LEFT from YES and A to turn the row to **DAILY SHUFFLE**: the date's shuffle, the same for everyone who plays that day. It shuffles every part and adds some regional forms, whatever your RANDOMIZE page says. Birch names its code ("Daily shuffle N9JHS"), so you can compare notes with friends.
+
+When the run ends, the run page of the summary shows the whole code on one line, ready for a screenshot: `Run code: KALONA-N RQ7BX`. Region and mix first, then the shuffle code. A run with its region's own Pokémon shows only `KALONA-N`.
 
 ### The lab and your starter
 
@@ -95,7 +107,24 @@ Below the presets are the rules themselves. Press left or right (or A) on one to
 - **Back to a Center:** the first three times your whole party faints, Prof. Birch finds you and brings you to the last Pokémon Center you used, with your team healed. He tells you how many rescues are left. The fourth time, the run is over.
 - **IVs:** RANDOM (the default), ALL 0 or ALL 31. Every Pokémon in the run gets them: yours, wild ones and every trainer, bosses too. The row sits outside the presets, so HARDCORE with ALL 0 is still a HARDCORE run. With ALL 31, Bottle Caps do nothing, so the vitamin counter in 0 EV runs sells PP Up and PP Max and the Family gives an Ability Capsule. Hidden Power takes its type from IVs: always Fighting with ALL 0, always Dark with ALL 31. The DAILY REGION, RUN 0 and ENDLESS always play RANDOM.
 - **The DAILY REGION** always plays NUZLOCKE, so everyone plays the same challenge. RUN 0 has rules of its own.
+- **RANDOMIZE:** the last row, **RANDOMIZE ▶**, opens the RANDOMIZE page (see below). L and R also switch between the pages.
 - **Wins:** every preset counts for runs, wins, badges, legends and unlocks. The CHAMPION feat and its trainer card star need a win with first-encounter catching, fainted Pokémon gone, no Revives and no rescues (NUZLOCKE, HARDCORE, or CUSTOM with those four).
+
+### RANDOMIZE and REGIONAL FORMS
+
+The RANDOMIZE page sits next to RULES (press L or R, or A on the RANDOMIZE row). It picks what a shuffle changes in your next runs. Each row is **REGION'S OWN** (the default) or **SHUFFLED**:
+
+| Row | SHUFFLED gives |
+| --- | --- |
+| WILD POKéMON | New wild Pokémon in the same routes, caves, waters and dungeons |
+| STARTERS | Other starters to pick from, and the rival's partner |
+| TRAINERS | New teams and names for the trainers on the roads and in gyms |
+| LEADER TEAMS | New teams for the gym leaders, the Elite Four and the Champion, with the same types |
+| ITEMS & SHOPS | New items to find, in the shops, as gifts and at the prize desk |
+
+**REGIONAL FORMS** is NONE (the default), SOME or MANY. With SOME, about one in three Pokémon that has a regional form (like Alolan Vulpix or Galarian Ponyta) shows up in that form, in the grass and caves and in the teams of route, cave and gym trainers. With MANY, every one that has a form does. Leaders, the Elite Four, the Champion and dungeon floors keep their own lists. You don't need the FROM FAR AWAY unlock for this row.
+
+With every row on REGION'S OWN and REGIONAL FORMS on NONE, each region is exactly the one its name makes. With anything else, Birch's map starts each region shuffled, with a new code. The shuffle code carries your picks, so a friend who types your code gets the same parts shuffled, whatever their own page says. Your picks are kept for the next run. The DAILY REGION ignores this page: it starts with its own Pokémon, and its DAILY SHUFFLE is the same for everyone.
 
 ## Nuzlocke rules
 
@@ -402,7 +431,10 @@ The game saves the loss right away and shows the run summary. That run is over. 
 Yes. Choose NEW RUN. The game warns you first, because starting a new run ends the saved one.
 
 **Can I replay a region I liked?**
-Yes. Type its run code (like KALONA-N) with TYPE NAME on Prof. Birch's map. A plain name works too, with the POKéDEX mix you picked in UNLOCKS.
+Yes. Type its run code (like KALONA-N) with TYPE NAME on Prof. Birch's map. A plain name works too, with the POKéDEX mix you picked in UNLOCKS. If the run was shuffled, type its shuffle code (like RQ7BX) on the second keyboard too.
+
+**Can my friend and I play the same map with different Pokémon?**
+Yes. Both type the same region, and one of you picks POKéMON: SHUFFLED on Birch's map (or types a shuffle code). See "Shuffle codes".
 
 **I earned an unlock. When does it apply?**
 Most apply from your next run. Prof. Birch tells you about them at the start. You can switch any earned unlock off in UNLOCKS.

@@ -240,7 +240,7 @@ static u16 CounterStone(u32 place)
     n = FittingStones(&sc, TRUE, list, ARRAY_COUNT(list));
     if (n == 0)
         return ITEM_NONE;
-    return list[RogueRng_Hash(Rogue_GetSeed(), 18700 + place * 16 + (badges > 8 ? 8 : badges)) % n];
+    return list[RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_ITEMS), 18700 + place * 16 + (badges > 8 ? 8 : badges)) % n];
 }
 
 // The counter's evolution item: one that a Pokemon in the party needs to
@@ -274,7 +274,7 @@ static u16 CounterEvoItem(u32 place)
     }
     if (n == 0)
         return ITEM_NONE;
-    return list[RogueRng_Hash(Rogue_GetSeed(), 18800 + place * 16 + (badges > 8 ? 8 : badges)) % n];
+    return list[RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_ITEMS), 18800 + place * 16 + (badges > 8 ? 8 : badges)) % n];
 }
 
 // The price of a Mega Stone at the counter. Items with no price of their
@@ -508,7 +508,7 @@ static u16 DeskMon(u32 place, u32 k)
         return SPECIES_NONE;
     for (tries = 0; tries < 8; tries++)
     {
-        u32 h = RogueRng_Hash(Rogue_GetSeed(), 19000 + place * 64 + (badges > 8 ? 8 : badges) * 8 + k + tries * 3);
+        u32 h = RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_ITEMS), 19000 + place * 64 + (badges > 8 ? 8 : badges) * 8 + k + tries * 3);
         u16 species;
         pick = h % n;
         for (i = 0; i < r->nPlaces; i++)

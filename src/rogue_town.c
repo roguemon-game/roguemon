@@ -1815,7 +1815,7 @@ void Rogue_PrepareMarketStall(void)
                                   ITEM_BURN_HEAL, ITEM_ICE_HEAL, ITEM_REPEL, ITEM_ESCAPE_ROPE, ITEM_POKE_DOLL, ITEM_HONEY };
     static const u16 sDeals[] = { ITEM_NET_BALL, ITEM_NEST_BALL, ITEM_DIVE_BALL, ITEM_LUXURY_BALL, ITEM_HEAL_BALL,
                                   ITEM_REPEAT_BALL, ITEM_SUPER_REPEL, ITEM_FULL_HEAL };
-    u32 place = Rogue_GetCurrentTownPlace(), rng = RogueRng_Hash(Rogue_GetSeed(), 23500 + place), n = 0, i, tries;
+    u32 place = Rogue_GetCurrentTownPlace(), rng = RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_ITEMS), 23500 + place), n = 0, i, tries;
     for (tries = 0; tries < 40 && n < 5; tries++)
     {
         u16 item = sGoods[RogueRng_Range(&rng, ARRAY_COUNT(sGoods))];
@@ -1945,7 +1945,7 @@ u16 Rogue_FeatFolkGfx(u32 place, u32 slot)
 // The Day Care's two in the yard, the old sailor's Wingull.
 u16 Rogue_FeatMonSpecies(u32 place, u32 slot)
 {
-    u32 rng = RogueRng_Hash(Rogue_GetSeed(), 42500 + slot);
+    u32 rng = RogueRng_Hash(RogueGen_ContentSeedFor(Rogue_GetSeed(), ROGUE_SHUFFLE_WILD), 42500 + slot);
     if (slot == 2)
         return SPECIES_WINGULL;
     return sPets[(rng >> 8) % ARRAY_COUNT(sPets)];

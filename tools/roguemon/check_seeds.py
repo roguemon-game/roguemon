@@ -79,7 +79,7 @@ entered even though the cell in front of it can be reached.
 Set REGION_HASHES=FILE to append a hash of each generated region to FILE,
 to compare two builds' regions seed by seed.
 
-Usage: check_seeds.py [COUNT] [FIRST_SEED]
+Usage: check_seeds.py [--shuffle N] [COUNT] [FIRST_SEED]
 """
 import hashlib
 import json
@@ -3087,6 +3087,12 @@ def check(seed):
 
 
 def main():
+    # --shuffle N (first): every region with the shuffle N (gen_host's
+    # ROGUE_SHUFFLE), whose items and gifts are re-rolled on the same maps.
+    if len(sys.argv) > 2 and sys.argv[1] == '--shuffle':
+        os.environ['ROGUE_SHUFFLE'] = sys.argv[2]
+        print('shuffle %s' % sys.argv[2])
+        del sys.argv[1:3]
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 200
     first = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     bad = 0

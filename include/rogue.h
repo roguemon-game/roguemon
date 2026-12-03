@@ -75,12 +75,20 @@ void Rogue_PrepareTypedRegion(const u8 *code);
 // The run's code for a friend to type (KALONA-N) into dest; FALSE for RUN 0
 // and runs from before v0.14, which have none.
 bool32 Rogue_RunCode(u8 *dest);
+// The shuffle: the run's content key, set on the professor's map.
+u16 Rogue_GetShuffle(void);
+void Rogue_SetShuffle(u16 key, u8 bits);
+void Rogue_RollShuffle(void);
+u32 Rogue_TypedShuffle(const u8 *code); // ROGUE_CODE_* (include/rogue_gen.h)
+bool32 Rogue_ShuffleCode(u8 *dest);
 // The DAILY REGION: one region a day from the cartridge's clock, the same
 // for everyone (FALSE from Rogue_DailyAvailable with no clock).
 bool32 Rogue_DailyAvailable(void);
 u32 Rogue_DailySeed(u32 year, u32 month, u32 day);
 void Rogue_PrepareDailyRegion(void);
 bool32 Rogue_IsDailyRegion(void);
+u16 Rogue_DailyShuffleKey(u32 year, u32 month, u32 day);
+void Rogue_SetDailyShuffle(bool32 on);
 u8 *Rogue_DailyDateText(u8 *dest);
 // The region of a seed (RUN 0's CHOOSE: the region kept).
 void Rogue_PrepareSeedRegion(u32 seed);
@@ -429,6 +437,17 @@ struct RogueRecord
     u16 ext4Magic;        // ROGUE_RECORD_EXT4_MAGIC once set up (offset 380)
     u8 ivRule;            // the IVs row for the next run: IV_RULE_* (382)
     u8 spare;
+    // Added for the shuffle. A record from before has no
+    // ext5Magic, and Rogue_GetRecord sets the key to 0: no shuffle, the
+    // region as its seed always made it.
+    u16 ext5Magic;        // ROGUE_RECORD_EXT5_MAGIC once set up (offset 384)
+    u16 contentKey;       // the run's shuffle (RogueGen_ContentSeedFor), 0 for none (386)
+    // Added for the RANDOMIZE page. A record from before has no
+    // ext6Magic: a run with a key re-rolls every part (step 2's shuffle),
+    // and the page opens on REGION'S OWN and NONE.
+    u16 ext6Magic;        // ROGUE_RECORD_EXT6_MAGIC once set up (offset 388)
+    u8 shuffleBits;       // the run's: ROGUE_SHUFFLE_* parts, REGIONAL FORMS above (390)
+    u8 randomizeBits;     // the RANDOMIZE page's picks for the next run, same bits (391)
 };
 
 #define ROGUE_LAST_DUNGEON 0x80
@@ -437,6 +456,8 @@ struct RogueRecord
 #define ROGUE_RECORD_EXT2_MAGIC 0x5453 // "ST"
 #define ROGUE_RECORD_EXT3_MAGIC 0x4C52 // "RL"
 #define ROGUE_RECORD_EXT4_MAGIC 0x5649 // "IV"
+#define ROGUE_RECORD_EXT5_MAGIC 0x4B53 // "SK"
+#define ROGUE_RECORD_EXT6_MAGIC 0x5A52 // "RZ"
 
 struct RogueRecord *Rogue_GetRecord(void);
 // Earned and switched on in the UNLOCKS menu.

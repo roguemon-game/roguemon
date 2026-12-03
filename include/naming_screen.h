@@ -13,6 +13,7 @@ enum {
     NAMING_SCREEN_CODE,
     NAMING_SCREEN_RIVAL,
     NAMING_SCREEN_SEED, // roguemon region seed
+    NAMING_SCREEN_SHUFFLE, // roguemon shuffle code
 };
 
 extern void BattleMainCB2(void);

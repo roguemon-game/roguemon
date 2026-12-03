@@ -772,6 +772,22 @@ struct RogueRecord *Rogue_GetRecord(void)
         record->ivRule = IV_RULE_RANDOM;
         record->spare = 0;
     }
+    if (record->ext5Magic != ROGUE_RECORD_EXT5_MAGIC)
+    {
+        // A record from before the shuffle: no shuffle, so an old or
+        // mid-run save keeps its region's Pokemon, trainers and items.
+        record->ext5Magic = ROGUE_RECORD_EXT5_MAGIC;
+        record->contentKey = 0;
+    }
+    if (record->ext6Magic != ROGUE_RECORD_EXT6_MAGIC)
+    {
+        // A record from before the RANDOMIZE page: a shuffled run (step 2's
+        // test beta) keeps re-rolling every part; the page starts on
+        // REGION'S OWN and NONE.
+        record->ext6Magic = ROGUE_RECORD_EXT6_MAGIC;
+        record->shuffleBits = record->contentKey != 0 ? ROGUE_SHUFFLE_ALL : 0;
+        record->randomizeBits = 0;
+    }
     // The CAP CANDY (v1.1.7) is earned from the first run: an older record
     // gets it on load, as earned before this run.
     if (!((RECORD_BITS(record, unlocks) >> UNLOCK_CAP_CANDY) & 1))
@@ -809,7 +825,12 @@ STATIC_ASSERT(offsetof(struct RogueRecord, caughtShiny) == 246, RogueRecordCaugh
 STATIC_ASSERT(offsetof(struct RogueRecord, ext3Magic) == 376, RogueRecordExt3At376);
 STATIC_ASSERT(offsetof(struct RogueRecord, ext4Magic) == 380, RogueRecordExt4At380);
 STATIC_ASSERT(offsetof(struct RogueRecord, ivRule) == 382, RogueRecordIvRuleAt382); // tools/roguemon/ivtest.py
-STATIC_ASSERT(sizeof(struct RogueRecord) == 384, RogueRecordSize);
+STATIC_ASSERT(offsetof(struct RogueRecord, ext5Magic) == 384, RogueRecordExt5At384);
+STATIC_ASSERT(offsetof(struct RogueRecord, contentKey) == 386, RogueRecordContentKeyAt386); // tools/roguemon/shuffletest.py
+STATIC_ASSERT(offsetof(struct RogueRecord, ext6Magic) == 388, RogueRecordExt6At388);
+STATIC_ASSERT(offsetof(struct RogueRecord, shuffleBits) == 390, RogueRecordShuffleBitsAt390); // tools/roguemon/shuffletest.py
+STATIC_ASSERT(offsetof(struct RogueRecord, randomizeBits) == 391, RogueRecordRandomizeBitsAt391);
+STATIC_ASSERT(sizeof(struct RogueRecord) == 392, RogueRecordSize);
 STATIC_ASSERT(NUMBER_OF_MON_TYPES <= sizeof(((struct RogueRecord *)0)->typeBadgesAll), RogueRecordTypes);
 STATIC_ASSERT(NATIONAL_DEX_COUNT < ROGUE_DEX_BYTES * 8, RogueRecordDex);
 STATIC_ASSERT(ROGUE_NUM_UNLOCKS <= 64, RogueUnlockBits);
