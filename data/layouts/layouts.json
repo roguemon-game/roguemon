@@ -9468,6 +9468,50 @@
       "layout_version": "emerald"
     },
     {
+      "id": "LAYOUT_ROGUE_GYM_BUG",
+      "name": "RogueGymBug_Layout",
+      "width": 15,
+      "height": 27,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_FortreeGym",
+      "border_filepath": "data/layouts/RogueGymBug/border.bin",
+      "blockdata_filepath": "data/layouts/RogueGymBug/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ROGUE_GYM_STEEL",
+      "name": "RogueGymSteel_Layout",
+      "width": 14,
+      "height": 30,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_MauvilleGym",
+      "border_filepath": "data/layouts/RogueGymSteel/border.bin",
+      "blockdata_filepath": "data/layouts/RogueGymSteel/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ROGUE_GYM_POISON",
+      "name": "RogueGymPoison_Layout",
+      "width": 12,
+      "height": 25,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_MossdeepGym",
+      "border_filepath": "data/layouts/RogueGymPoison/border.bin",
+      "blockdata_filepath": "data/layouts/RogueGymPoison/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ROGUE_GYM_GROUND",
+      "name": "RogueGymGround_Layout",
+      "width": 15,
+      "height": 24,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_LavaridgeGym",
+      "border_filepath": "data/layouts/RogueGymGround/border.bin",
+      "blockdata_filepath": "data/layouts/RogueGymGround/map.bin",
+      "layout_version": "emerald"
+    },
+    {
       "id": "LAYOUT_ROGUE_SLOT_0",
       "name": "RogueSlot0_Layout",
       "width": 2,

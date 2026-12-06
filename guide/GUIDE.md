@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.12-beta
+Version 1.2.13-beta
 
 ## What Roguémon is
 
@@ -53,7 +53,7 @@ Type a theme word with TYPE NAME, like FIRE, OCEAN or GHOST, and Birch shows a r
 
 The words:
 
-- **Types:** NORMAL, FIRE, WATER, GRASS, ELECTRIC, ICE, FIGHTING, POISON, GROUND, FLYING, PSYCHIC, BUG, ROCK, GHOST, DRAGON, DARK, STEEL, FAIRY. There are no BUG, STEEL or FAIRY gym leaders, so those three lean only by their routes and towns.
+- **Types:** NORMAL, FIRE, WATER, GRASS, ELECTRIC, ICE, FIGHTING, POISON, GROUND, FLYING, PSYCHIC, BUG, ROCK, GHOST, DRAGON, DARK, STEEL, FAIRY. There are no FAIRY gym leaders, so FAIRY leans only by its routes and towns.
 - **Places:** OCEAN (or SEA), ISLAND, BEACH, FOREST, JUNGLE, SWAMP, MOUNTAIN, CAVE, DESERT, VOLCANO, RIVER, LAKE, MEADOW, FLOWER (or FLOWERS), CITY.
 - **Weather:** SUN (or SUNNY), RAIN, STORM (or THUNDER), SAND, FOG (or MIST), ASH, SNOW. Also SPOOKY.
 
@@ -233,7 +233,7 @@ A legend's level is set when you meet it, from the badges you hold, so it is nev
 ### People
 
 - **Your rival** is Prof. Birch's kid (May or Brendan, whichever you are not). They battle you four times, the last at the foot of Victory Road. After the second battle they give you a DOWSING MACHINE for hidden items. From the second battle on, your rival fights like a gym leader: their starter is an ace with a Sitrus Berry, and their level sits between the gyms around them. Until you beat them, your rival is the level cap and the CAP CANDY's target. Walk past them to the next gym's town and the cap moves on; if you go back, they fight at the new cap.
-- **Gym leaders** come from a pool of 32: Roguémon's own eight leaders, Emerald's gym leaders and Elite Four, and FireRed and LeafGreen's gym leaders and Elite Four. Each run picks twelve with different types: eight lead gyms and four sit in the Elite Four.
+- **Gym leaders** come from a pool of 62: Roguémon's own eight leaders, Emerald's gym leaders and Elite Four, FireRed and LeafGreen's gym leaders and Elite Four, and the gym leaders of Johto, Sinnoh and Unova. A run meets at most one of the Striaton brothers (Cilan, Chili, Cress). Each run picks twelve with different types: eight lead gyms and four sit in the Elite Four.
 - **Villain teams:** a region has one, two or three of TEAM AQUA, TEAM MAGMA and TEAM ROCKET. The main team blocks a town on the main road. Clear their hideout under that town and beat their admin to open the way.
 - **A traveler** waits by POKéMON CENTER doors in some towns. Talk to them. On your second meeting they give you a gift.
 - **Houses:** you can enter every house. The first house in each town gives a gift once per run. Look for a Move Tutor, the Name Rater and a Move Deleter too.

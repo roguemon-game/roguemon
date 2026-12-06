@@ -241,6 +241,36 @@ extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RogueLeader
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RogueLeaderPsychic;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RogueLeaderFlying;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RogueChampion;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Falkner;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Bugsy;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Whitney;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Morty;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Chuck;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Jasmine;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Pryce;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Clair;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Roark;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Gardenia;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Maylene;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_CrasherWake;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Fantina;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Byron;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Candice;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Volkner;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Cilan;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Chili;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Cress;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Lenora;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Cheren;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Roxie;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Burgh;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Elesa;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Clay;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Skyla;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Brycen;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Drayden;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Iris;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Marlon;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RubySapphireBrendan;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_RubySapphireMay;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Lugia;
@@ -655,6 +685,36 @@ const struct ObjectEventGraphicsInfo *const gObjectEventGraphicsInfoPointers[NUM
     [OBJ_EVENT_GFX_ROGUE_LEADER_PSYCHIC] = &gObjectEventGraphicsInfo_RogueLeaderPsychic,
     [OBJ_EVENT_GFX_ROGUE_LEADER_FLYING] = &gObjectEventGraphicsInfo_RogueLeaderFlying,
     [OBJ_EVENT_GFX_ROGUE_CHAMPION] = &gObjectEventGraphicsInfo_RogueChampion,
+    [OBJ_EVENT_GFX_FALKNER] = &gObjectEventGraphicsInfo_Falkner,
+    [OBJ_EVENT_GFX_BUGSY] = &gObjectEventGraphicsInfo_Bugsy,
+    [OBJ_EVENT_GFX_WHITNEY] = &gObjectEventGraphicsInfo_Whitney,
+    [OBJ_EVENT_GFX_MORTY] = &gObjectEventGraphicsInfo_Morty,
+    [OBJ_EVENT_GFX_CHUCK] = &gObjectEventGraphicsInfo_Chuck,
+    [OBJ_EVENT_GFX_JASMINE] = &gObjectEventGraphicsInfo_Jasmine,
+    [OBJ_EVENT_GFX_PRYCE] = &gObjectEventGraphicsInfo_Pryce,
+    [OBJ_EVENT_GFX_CLAIR] = &gObjectEventGraphicsInfo_Clair,
+    [OBJ_EVENT_GFX_ROARK] = &gObjectEventGraphicsInfo_Roark,
+    [OBJ_EVENT_GFX_GARDENIA] = &gObjectEventGraphicsInfo_Gardenia,
+    [OBJ_EVENT_GFX_MAYLENE] = &gObjectEventGraphicsInfo_Maylene,
+    [OBJ_EVENT_GFX_CRASHERWAKE] = &gObjectEventGraphicsInfo_CrasherWake,
+    [OBJ_EVENT_GFX_FANTINA] = &gObjectEventGraphicsInfo_Fantina,
+    [OBJ_EVENT_GFX_BYRON] = &gObjectEventGraphicsInfo_Byron,
+    [OBJ_EVENT_GFX_CANDICE] = &gObjectEventGraphicsInfo_Candice,
+    [OBJ_EVENT_GFX_VOLKNER] = &gObjectEventGraphicsInfo_Volkner,
+    [OBJ_EVENT_GFX_CILAN] = &gObjectEventGraphicsInfo_Cilan,
+    [OBJ_EVENT_GFX_CHILI] = &gObjectEventGraphicsInfo_Chili,
+    [OBJ_EVENT_GFX_CRESS] = &gObjectEventGraphicsInfo_Cress,
+    [OBJ_EVENT_GFX_LENORA] = &gObjectEventGraphicsInfo_Lenora,
+    [OBJ_EVENT_GFX_CHEREN] = &gObjectEventGraphicsInfo_Cheren,
+    [OBJ_EVENT_GFX_ROXIE] = &gObjectEventGraphicsInfo_Roxie,
+    [OBJ_EVENT_GFX_BURGH] = &gObjectEventGraphicsInfo_Burgh,
+    [OBJ_EVENT_GFX_ELESA] = &gObjectEventGraphicsInfo_Elesa,
+    [OBJ_EVENT_GFX_CLAY] = &gObjectEventGraphicsInfo_Clay,
+    [OBJ_EVENT_GFX_SKYLA] = &gObjectEventGraphicsInfo_Skyla,
+    [OBJ_EVENT_GFX_BRYCEN] = &gObjectEventGraphicsInfo_Brycen,
+    [OBJ_EVENT_GFX_DRAYDEN] = &gObjectEventGraphicsInfo_Drayden,
+    [OBJ_EVENT_GFX_IRIS] = &gObjectEventGraphicsInfo_Iris,
+    [OBJ_EVENT_GFX_MARLON] = &gObjectEventGraphicsInfo_Marlon,
     [OBJ_EVENT_GFX_LINK_RS_BRENDAN] =          &gObjectEventGraphicsInfo_RubySapphireBrendan,
     [OBJ_EVENT_GFX_LINK_RS_MAY] =              &gObjectEventGraphicsInfo_RubySapphireMay,
     [OBJ_EVENT_GFX_LUGIA] =                    &gObjectEventGraphicsInfo_Lugia,

@@ -841,7 +841,7 @@ enum
     RTYPE_ICE, RTYPE_DRAGON, RTYPE_DARK, RTYPE_FAIRY, RTYPE_COUNT,
 };
 extern const char *const gRogueTypeNames[RTYPE_COUNT]; // ROCK, as Gen 3 text prints them
-#define ROGUE_LEADER_COUNT 32
+#define ROGUE_LEADER_COUNT 62
 struct RogueGenLeader
 {
     const char *name; // ASCII

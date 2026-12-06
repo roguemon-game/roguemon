@@ -15,6 +15,10 @@ enum
     GYM_DESIGN_GHOST,
     GYM_DESIGN_ICE,
     GYM_DESIGN_DRAGON,
+    GYM_DESIGN_BUG,
+    GYM_DESIGN_STEEL,
+    GYM_DESIGN_POISON,
+    GYM_DESIGN_GROUND,
 };
 
 struct GymSpot
@@ -45,6 +49,10 @@ static const struct GymDesign sGymDesigns[] =
     [GYM_DESIGN_GHOST] = { LAYOUT_ROGUE_GYM_GHOST, 6, 27, { 6, 5, 2, 0, 3 }, { 5, 24, 2, 0, 3 }, { { 8, 20, 1, 2, 3 }, { 8, 12, 1, 2, 3 }, { 4, 16, 3, 2, 3 } }, { { 4, 24 }, { 9, 24 } } },
     [GYM_DESIGN_ICE] = { LAYOUT_ROGUE_GYM_ICE, 7, 23, { 7, 2, 2, 0, 0 }, { 6, 22, 2, 0, 3 }, { { 4, 20, 3, 2, 3 }, { 3, 8, 3, 2, 3 }, { 10, 14, 1, 2, 3 } }, { { 5, 22 }, { 10, 22 } } },
     [GYM_DESIGN_DRAGON] = { LAYOUT_ROGUE_GYM_DRAGON, 6, 32, { 6, 5, 2, 0, 3 }, { 4, 29, 2, 0, 3 }, { { 8, 26, 1, 2, 3 }, { 8, 14, 1, 2, 3 }, { 4, 20, 3, 2, 3 } }, { { 3, 29 }, { 10, 29 } } },
+    [GYM_DESIGN_BUG] = { LAYOUT_ROGUE_GYM_BUG, 7, 26, { 7, 2, 2, 0, 0 }, { 6, 24, 2, 0, 0 }, { { 3, 19, 3, 2, 0 }, { 6, 11, 1, 2, 3 }, { 11, 15, 1, 2, 3 } }, { { 5, 24 }, { 10, 24 } } },
+    [GYM_DESIGN_STEEL] = { LAYOUT_ROGUE_GYM_STEEL, 6, 29, { 7, 2, 2, 0, 0 }, { 5, 28, 2, 0, 0 }, { { 1, 22, 3, 2, 0 }, { 6, 11, 1, 2, 0 }, { 12, 17, 1, 2, 0 } }, { { 4, 28 }, { 9, 28 } } },
+    [GYM_DESIGN_POISON] = { LAYOUT_ROGUE_GYM_POISON, 5, 24, { 5, 2, 2, 0, 0 }, { 4, 23, 2, 0, 0 }, { { 8, 18, 1, 2, 0 }, { 5, 10, 1, 2, 0 }, { 3, 14, 3, 2, 0 } }, { { 3, 23 }, { 8, 23 } } },
+    [GYM_DESIGN_GROUND] = { LAYOUT_ROGUE_GYM_GROUND, 7, 23, { 7, 2, 2, 0, 0 }, { 6, 22, 2, 0, 3 }, { { 12, 17, 1, 2, 3 }, { 8, 9, 1, 2, 3 }, { 2, 13, 3, 2, 3 } }, { { 5, 22 }, { 10, 22 } } },
 };
 
 // The design for each type, by enum Type.
@@ -63,4 +71,8 @@ static const u8 sGymDesignOfType[NUMBER_OF_MON_TYPES] =
     [TYPE_GHOST] = GYM_DESIGN_GHOST,
     [TYPE_ICE] = GYM_DESIGN_ICE,
     [TYPE_DRAGON] = GYM_DESIGN_DRAGON,
+    [TYPE_BUG] = GYM_DESIGN_BUG,
+    [TYPE_STEEL] = GYM_DESIGN_STEEL,
+    [TYPE_POISON] = GYM_DESIGN_POISON,
+    [TYPE_GROUND] = GYM_DESIGN_GROUND,
 };

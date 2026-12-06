@@ -47,6 +47,39 @@ const struct RogueGenLeader gRogueGenLeaders[ROGUE_LEADER_COUNT] =
     { "BRUNO", RTYPE_FIGHTING, 0, FALSE, "STORM BADGE" },
     { "AGATHA", RTYPE_GHOST, 1, FALSE, "FOG BADGE" },
     { "LANCE", RTYPE_DRAGON, 0, FALSE, "RISING BADGE" },
+    // Johto.
+    { "FALKNER", RTYPE_FLYING, 0, FALSE, "ZEPHYR BADGE" },
+    { "BUGSY", RTYPE_BUG, 0, FALSE, "HIVE BADGE" },
+    { "WHITNEY", RTYPE_NORMAL, 1, FALSE, "PLAIN BADGE" },
+    { "MORTY", RTYPE_GHOST, 0, FALSE, "FOG BADGE" },
+    { "CHUCK", RTYPE_FIGHTING, 0, FALSE, "STORM BADGE" },
+    { "JASMINE", RTYPE_STEEL, 1, FALSE, "MINERAL BADGE" },
+    { "PRYCE", RTYPE_ICE, 0, FALSE, "GLACIER BADGE" },
+    { "CLAIR", RTYPE_DRAGON, 1, FALSE, "RISING BADGE" },
+    // Sinnoh.
+    { "ROARK", RTYPE_ROCK, 0, FALSE, "COAL BADGE" },
+    { "GARDENIA", RTYPE_GRASS, 1, FALSE, "FOREST BADGE" },
+    { "MAYLENE", RTYPE_FIGHTING, 1, FALSE, "COBBLE BADGE" },
+    { "WAKE", RTYPE_WATER, 0, FALSE, "FEN BADGE" },
+    { "FANTINA", RTYPE_GHOST, 1, FALSE, "RELIC BADGE" },
+    { "BYRON", RTYPE_STEEL, 0, FALSE, "MINE BADGE" },
+    { "CANDICE", RTYPE_ICE, 1, FALSE, "ICICLE BADGE" },
+    { "VOLKNER", RTYPE_ELECTRIC, 0, FALSE, "BEACON BADGE" },
+    // Unova (Black and White, Black 2 and White 2).
+    { "CILAN", RTYPE_GRASS, 0, FALSE, "TRIO BADGE" },
+    { "CHILI", RTYPE_FIRE, 0, FALSE, "TRIO BADGE" },
+    { "CRESS", RTYPE_WATER, 0, FALSE, "TRIO BADGE" },
+    { "LENORA", RTYPE_NORMAL, 1, FALSE, "BASIC BADGE" },
+    { "CHEREN", RTYPE_NORMAL, 0, FALSE, "BASIC BADGE" },
+    { "ROXIE", RTYPE_POISON, 1, FALSE, "TOXIC BADGE" },
+    { "BURGH", RTYPE_BUG, 0, FALSE, "INSECT BADGE" },
+    { "ELESA", RTYPE_ELECTRIC, 1, FALSE, "BOLT BADGE" },
+    { "CLAY", RTYPE_GROUND, 0, FALSE, "QUAKE BADGE" },
+    { "SKYLA", RTYPE_FLYING, 1, FALSE, "JET BADGE" },
+    { "BRYCEN", RTYPE_ICE, 0, FALSE, "FREEZE BADGE" },
+    { "DRAYDEN", RTYPE_DRAGON, 0, FALSE, "LEGEND BADGE" },
+    { "IRIS", RTYPE_DRAGON, 1, FALSE, "LEGEND BADGE" },
+    { "MARLON", RTYPE_WATER, 0, FALSE, "WAVE BADGE" },
 };
 
 // Type names as Gen 3 prints them in text: ROCK, not Rock.
@@ -75,15 +108,26 @@ static bool8 PeopleBeginnerType(u8 type)
     }
 }
 
+// CILAN, CHILI and CRESS (gRogueGenLeaders, in a row) all give the TRIO
+// BADGE, so a run has at most one of the three. It is the only badge name
+// two leaders of different types share (leadertest checks no run has a
+// badge name twice). Checked by index, not by name: the game draws the
+// leaders again on every look-up, and a slower draw left text boxes blank.
+#define LEADER_TRIO_FIRST 48
+#define LEADER_TRIO_LAST  50
+#define LEADER_IS_TRIO(i) ((i) >= LEADER_TRIO_FIRST && (i) <= LEADER_TRIO_LAST)
+
 // The leaders of one type a seat may have, into list; returns how many. A
 // double battle gym comes late, as Tate and Liza are the seventh in
-// Emerald: never one of the first five gyms.
-static u32 PeopleSeatLeaders(u8 type, u32 seat, u8 *list)
+// Emerald: never one of the first five gyms. Once a TRIO BADGE leader is
+// drawn (trio), none of the other two.
+static u32 PeopleSeatLeaders(u8 type, u32 seat, bool8 trio, u8 *list)
 {
     u32 i, n = 0;
     for (i = 0; i < ROGUE_LEADER_COUNT; i++)
     {
-        if (gRogueGenLeaders[i].type != type || (seat < 5 && gRogueGenLeaders[i].doubles))
+        if (gRogueGenLeaders[i].type != type || (seat < 5 && gRogueGenLeaders[i].doubles)
+         || (trio && LEADER_IS_TRIO(i)))
             continue;
         if (list != NULL)
             list[n] = i;
@@ -103,20 +147,21 @@ static u32 PeopleSeatLeaders(u8 type, u32 seat, u8 *list)
 void RogueGen_PickLeaders(u32 *rng, u8 *gyms, u8 *e4)
 {
     u8 list[ROGUE_LEADER_COUNT], types[RTYPE_COUNT];
-    u32 n, t, nt, used = 0;
+    u32 n, t, nt, used = 0, trio = FALSE;
     for (n = 0; n < ROGUE_NUM_GYMS + ROGUE_NUM_E4; n++)
     {
         u8 pick;
         nt = 0;
         for (t = 0; t < RTYPE_COUNT; t++)
         {
-            if ((used & (1u << t)) || (n < 2 && !PeopleBeginnerType(t)) || PeopleSeatLeaders(t, n, NULL) == 0)
+            if ((used & (1u << t)) || (n < 2 && !PeopleBeginnerType(t)) || PeopleSeatLeaders(t, n, trio, NULL) == 0)
                 continue;
             types[nt++] = t;
         }
         t = types[RogueRng_Range(rng, nt)];
         used |= 1u << t;
-        pick = list[RogueRng_Range(rng, PeopleSeatLeaders(t, n, list))];
+        pick = list[RogueRng_Range(rng, PeopleSeatLeaders(t, n, trio, list))];
+        trio |= LEADER_IS_TRIO(pick);
         if (n < ROGUE_NUM_GYMS)
             gyms[n] = pick;
         else

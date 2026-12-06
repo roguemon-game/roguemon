@@ -421,6 +421,36 @@ enum
     OBJ_EVENT_GFX_ROGUE_LEADER_FIGHTING,
     OBJ_EVENT_GFX_ROGUE_LEADER_PSYCHIC,
     OBJ_EVENT_GFX_ROGUE_LEADER_FLYING,
+    OBJ_EVENT_GFX_FALKNER,
+    OBJ_EVENT_GFX_BUGSY,
+    OBJ_EVENT_GFX_WHITNEY,
+    OBJ_EVENT_GFX_MORTY,
+    OBJ_EVENT_GFX_CHUCK,
+    OBJ_EVENT_GFX_JASMINE,
+    OBJ_EVENT_GFX_PRYCE,
+    OBJ_EVENT_GFX_CLAIR,
+    OBJ_EVENT_GFX_ROARK,
+    OBJ_EVENT_GFX_GARDENIA,
+    OBJ_EVENT_GFX_MAYLENE,
+    OBJ_EVENT_GFX_CRASHERWAKE,
+    OBJ_EVENT_GFX_FANTINA,
+    OBJ_EVENT_GFX_BYRON,
+    OBJ_EVENT_GFX_CANDICE,
+    OBJ_EVENT_GFX_VOLKNER,
+    OBJ_EVENT_GFX_CILAN,
+    OBJ_EVENT_GFX_CHILI,
+    OBJ_EVENT_GFX_CRESS,
+    OBJ_EVENT_GFX_LENORA,
+    OBJ_EVENT_GFX_CHEREN,
+    OBJ_EVENT_GFX_ROXIE,
+    OBJ_EVENT_GFX_BURGH,
+    OBJ_EVENT_GFX_ELESA,
+    OBJ_EVENT_GFX_CLAY,
+    OBJ_EVENT_GFX_SKYLA,
+    OBJ_EVENT_GFX_BRYCEN,
+    OBJ_EVENT_GFX_DRAYDEN,
+    OBJ_EVENT_GFX_IRIS,
+    OBJ_EVENT_GFX_MARLON,
     OBJ_EVENT_GFX_ROGUE_CHAMPION,
     NUM_OBJ_EVENT_GFX,
 };
@@ -623,6 +653,37 @@ enum
 #define OBJ_EVENT_PAL_TAG_ROGUE_PSYCHIC           0x1186
 #define OBJ_EVENT_PAL_TAG_ROGUE_FLYING            0x1187
 #define OBJ_EVENT_PAL_TAG_ROGUE_CHAMPION          0x1188
+// Johto, Sinnoh and Unova gym leaders.
+#define OBJ_EVENT_PAL_TAG_FALKNER                  0x1189
+#define OBJ_EVENT_PAL_TAG_BUGSY                    0x118A
+#define OBJ_EVENT_PAL_TAG_WHITNEY                  0x118B
+#define OBJ_EVENT_PAL_TAG_MORTY                    0x118C
+#define OBJ_EVENT_PAL_TAG_CHUCK                    0x118D
+#define OBJ_EVENT_PAL_TAG_JASMINE                  0x118E
+#define OBJ_EVENT_PAL_TAG_PRYCE                    0x118F
+#define OBJ_EVENT_PAL_TAG_CLAIR                    0x1190
+#define OBJ_EVENT_PAL_TAG_ROARK                    0x1191
+#define OBJ_EVENT_PAL_TAG_GARDENIA                 0x1192
+#define OBJ_EVENT_PAL_TAG_MAYLENE                  0x1193
+#define OBJ_EVENT_PAL_TAG_CRASHERWAKE              0x1194
+#define OBJ_EVENT_PAL_TAG_FANTINA                  0x1195
+#define OBJ_EVENT_PAL_TAG_BYRON                    0x1196
+#define OBJ_EVENT_PAL_TAG_CANDICE                  0x1197
+#define OBJ_EVENT_PAL_TAG_VOLKNER                  0x1198
+#define OBJ_EVENT_PAL_TAG_CILAN                    0x1199
+#define OBJ_EVENT_PAL_TAG_CHILI                    0x119A
+#define OBJ_EVENT_PAL_TAG_CRESS                    0x119B
+#define OBJ_EVENT_PAL_TAG_LENORA                   0x119C
+#define OBJ_EVENT_PAL_TAG_CHEREN                   0x119D
+#define OBJ_EVENT_PAL_TAG_ROXIE                    0x119E
+#define OBJ_EVENT_PAL_TAG_BURGH                    0x119F
+#define OBJ_EVENT_PAL_TAG_ELESA                    0x11A0
+#define OBJ_EVENT_PAL_TAG_CLAY                     0x11A1
+#define OBJ_EVENT_PAL_TAG_SKYLA                    0x11A2
+#define OBJ_EVENT_PAL_TAG_BRYCEN                   0x11A3
+#define OBJ_EVENT_PAL_TAG_DRAYDEN                  0x11A4
+#define OBJ_EVENT_PAL_TAG_IRIS                     0x11A5
+#define OBJ_EVENT_PAL_TAG_MARLON                   0x11A6
 #define OBJ_EVENT_PAL_TAG_SUBSTITUTE              0x7611
 #define OBJ_EVENT_PAL_TAG_LIGHT                   0x8001
 #define OBJ_EVENT_PAL_TAG_LIGHT_2                 0x8002
