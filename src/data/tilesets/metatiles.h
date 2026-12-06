@@ -408,3 +408,16 @@ const u16 gMetatiles_HallOfFame[] = INCBIN_U16("data/tilesets/secondary/hall_of_
 const u16 gMetatileAttributes_HallOfFame[] = INCBIN_U16("data/tilesets/secondary/hall_of_fame_frlg/metatile_attributes.bin");
 
 #endif // IS_FRLG
+
+// Roguemon: gym room tilesets.
+const u16 gMetatiles_RogueGymBug[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_bug/metatiles.bin");
+const u16 gMetatileAttributes_RogueGymBug[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_bug/metatile_attributes.bin");
+
+const u16 gMetatiles_RogueGymSteel[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_steel/metatiles.bin");
+const u16 gMetatileAttributes_RogueGymSteel[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_steel/metatile_attributes.bin");
+
+const u16 gMetatiles_RogueGymPoison[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_poison/metatiles.bin");
+const u16 gMetatileAttributes_RogueGymPoison[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_poison/metatile_attributes.bin");
+
+const u16 gMetatiles_RogueGymGround[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_ground/metatiles.bin");
+const u16 gMetatileAttributes_RogueGymGround[] = INCBIN_U16("data/tilesets/secondary/rogue_gym_ground/metatile_attributes.bin");

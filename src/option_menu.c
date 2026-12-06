@@ -77,6 +77,7 @@ static const u8 gText_Option[]             = _("OPTION");
 static const u8 gText_TextSpeedSlow[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SLOW");
 static const u8 gText_TextSpeedMid[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}MID");
 static const u8 gText_TextSpeedFast[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
+static const u8 gText_TextSpeedInstant[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}INSTANT");
 static const u8 gText_BattleSceneOn[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}ON");
 static const u8 gText_BattleSceneOff[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}OFF");
 static const u8 gText_BattleStyleShift[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SHIFT");
@@ -412,50 +413,57 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
     AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
 }
 
+// roguemon: four text speeds; INSTANT prints each text box whole.
 static u8 TextSpeed_ProcessInput(u8 selection)
 {
+    if (selection > OPTIONS_TEXT_SPEED_INSTANT)
+        selection = OPTIONS_TEXT_SPEED_FAST;
+
     if (JOY_NEW(DPAD_RIGHT))
     {
-        if (selection <= 1)
+        if (selection < OPTIONS_TEXT_SPEED_INSTANT)
             selection++;
         else
-            selection = 0;
+            selection = OPTIONS_TEXT_SPEED_SLOW;
 
         sArrowPressed = TRUE;
     }
     if (JOY_NEW(DPAD_LEFT))
     {
-        if (selection != 0)
+        if (selection != OPTIONS_TEXT_SPEED_SLOW)
             selection--;
         else
-            selection = 2;
+            selection = OPTIONS_TEXT_SPEED_INSTANT;
 
         sArrowPressed = TRUE;
     }
     return selection;
 }
 
+// The four choices don't fit between x 104 and 198 like the other rows, so
+// this row starts further left and keeps the same right edge.
+#define TEXT_SPEED_CHOICE_GAP 5
+
 static void TextSpeed_DrawChoices(u8 selection)
 {
-    u8 styles[3];
-    s32 widthSlow, widthMid, widthFast, xMid;
+    static const u8 *const choices[] =
+    {
+        [OPTIONS_TEXT_SPEED_SLOW]    = gText_TextSpeedSlow,
+        [OPTIONS_TEXT_SPEED_MID]     = gText_TextSpeedMid,
+        [OPTIONS_TEXT_SPEED_FAST]    = gText_TextSpeedFast,
+        [OPTIONS_TEXT_SPEED_INSTANT] = gText_TextSpeedInstant,
+    };
+    s32 i, x, total = 0;
 
-    styles[0] = 0;
-    styles[1] = 0;
-    styles[2] = 0;
-    styles[selection] = 1;
+    for (i = 0; i < (s32)ARRAY_COUNT(choices); i++)
+        total += GetStringWidth(FONT_NORMAL, choices[i], 0);
 
-    DrawOptionMenuChoice(gText_TextSpeedSlow, 104, YPOS_TEXTSPEED, styles[0]);
-
-    widthSlow = GetStringWidth(FONT_NORMAL, gText_TextSpeedSlow, 0);
-    widthMid = GetStringWidth(FONT_NORMAL, gText_TextSpeedMid, 0);
-    widthFast = GetStringWidth(FONT_NORMAL, gText_TextSpeedFast, 0);
-
-    widthMid -= 94;
-    xMid = (widthSlow - widthMid - widthFast) / 2 + 104;
-    DrawOptionMenuChoice(gText_TextSpeedMid, xMid, YPOS_TEXTSPEED, styles[1]);
-
-    DrawOptionMenuChoice(gText_TextSpeedFast, GetStringRightAlignXOffset(FONT_NORMAL, gText_TextSpeedFast, 198), YPOS_TEXTSPEED, styles[2]);
+    x = 198 - total - TEXT_SPEED_CHOICE_GAP * (ARRAY_COUNT(choices) - 1);
+    for (i = 0; i < (s32)ARRAY_COUNT(choices); i++)
+    {
+        DrawOptionMenuChoice(choices[i], x, YPOS_TEXTSPEED, i == selection);
+        x += GetStringWidth(FONT_NORMAL, choices[i], 0) + TEXT_SPEED_CHOICE_GAP;
+    }
 }
 
 static u8 BattleScene_ProcessInput(u8 selection)

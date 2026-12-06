@@ -1541,3 +1541,48 @@ const struct Tileset gTileset_HallOfFame =
 };
 
 #endif // IS_FRLG
+
+// Roguemon: gym room tilesets.
+const struct Tileset gTileset_RogueGymBug =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_RogueGymBug,
+    .palettes = gTilesetPalettes_RogueGymBug,
+    .metatiles = gMetatiles_RogueGymBug,
+    .metatileAttributes = gMetatileAttributes_RogueGymBug,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_RogueGymSteel =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_RogueGymSteel,
+    .palettes = gTilesetPalettes_RogueGymSteel,
+    .metatiles = gMetatiles_RogueGymSteel,
+    .metatileAttributes = gMetatileAttributes_RogueGymSteel,
+    .callback = InitTilesetAnim_MauvilleGym,
+};
+
+const struct Tileset gTileset_RogueGymPoison =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_RogueGymPoison,
+    .palettes = gTilesetPalettes_RogueGymPoison,
+    .metatiles = gMetatiles_RogueGymPoison,
+    .metatileAttributes = gMetatileAttributes_RogueGymPoison,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_RogueGymGround =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_RogueGymGround,
+    .palettes = gTilesetPalettes_RogueGymGround,
+    .metatiles = gMetatiles_RogueGymGround,
+    .metatileAttributes = gMetatileAttributes_RogueGymGround,
+    .callback = NULL,
+};

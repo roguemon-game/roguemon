@@ -3038,3 +3038,92 @@ const u16 ALIGNED(4) gTilesetPalettes_General_Frlg[][16] =
 const u32 gTilesetTiles_General_Frlg[] = INCGFX_U32("data/tilesets/primary/general_frlg/tiles.png", ".4bpp.smol");
 
 #endif // IS_FRLG
+
+// Roguemon: recolored copies of vanilla gym tilesets for the BUG, STEEL, POISON and GROUND gym rooms.
+const u32 gTilesetTiles_RogueGymBug[] = INCGFX_U32("data/tilesets/secondary/rogue_gym_bug/tiles.png", ".4bpp.fastSmol", "-num_tiles 61 -Wnum_tiles");
+
+const u16 gTilesetPalettes_RogueGymBug[][16] =
+{
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/12.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/13.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/14.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_bug/palettes/15.pal", ".gbapal"),
+};
+
+const u32 gTilesetTiles_RogueGymSteel[] = INCGFX_U32("data/tilesets/secondary/rogue_gym_steel/tiles.png", ".4bpp.fastSmol");
+
+const u16 gTilesetPalettes_RogueGymSteel[][16] =
+{
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/12.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/13.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/14.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_steel/palettes/15.pal", ".gbapal"),
+};
+
+const u32 gTilesetTiles_RogueGymPoison[] = INCGFX_U32("data/tilesets/secondary/rogue_gym_poison/tiles.png", ".4bpp.fastSmol", "-num_tiles 82 -Wnum_tiles");
+
+const u16 gTilesetPalettes_RogueGymPoison[][16] =
+{
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/12.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/13.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/14.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_poison/palettes/15.pal", ".gbapal"),
+};
+
+const u32 gTilesetTiles_RogueGymGround[] = INCGFX_U32("data/tilesets/secondary/rogue_gym_ground/tiles.png", ".4bpp.fastSmol", "-num_tiles 54 -Wnum_tiles");
+
+const u16 gTilesetPalettes_RogueGymGround[][16] =
+{
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/00.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/01.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/02.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/04.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/05.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/06.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/07.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/08.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/09.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/10.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/11.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/12.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/13.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/14.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/secondary/rogue_gym_ground/palettes/15.pal", ".gbapal"),
+};

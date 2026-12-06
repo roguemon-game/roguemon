@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.13-beta
+Version 1.2.14-beta
 
 ## What Roguémon is
 

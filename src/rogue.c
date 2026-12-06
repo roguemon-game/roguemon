@@ -5637,6 +5637,173 @@ static void GiveLeaderAnswers(u32 size, enum Type type)
     }
 }
 
+static bool32 AceCanLearn(const struct TrainerMon *mon, u16 move);
+
+// A real attack to teach: 40 power or more, sure enough to hit (70 and up),
+// up to the level's cap, and no attack that wastes a turn or only works
+// now and then (two-turn, recharge, Focus Punch, Fake Out, Dream Eater...).
+static bool32 PlainAttack(enum Move move, u32 cap)
+{
+    u32 acc;
+    if (move == MOVE_NONE || GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS || IsExplosionMove(move))
+        return FALSE;
+    if (GetMovePower(move) < 40 || GetMovePower(move) > cap)
+        return FALSE;
+    acc = GetMoveAccuracy(move);
+    if (acc != 0 && acc < 70)
+        return FALSE;
+    if (MoveHasAdditionalEffect(move, MOVE_EFFECT_RECHARGE))
+        return FALSE;
+    switch (GetMoveEffect(move))
+    {
+    case EFFECT_TWO_TURNS_ATTACK:
+    case EFFECT_SOLAR_BEAM:
+    case EFFECT_SEMI_INVULNERABLE:
+    case EFFECT_SKY_DROP:
+    case EFFECT_FUTURE_SIGHT:
+    case EFFECT_FOCUS_PUNCH:
+    case EFFECT_FIRST_TURN_ONLY:
+    case EFFECT_DREAM_EATER:
+    case EFFECT_SNORE:
+    case EFFECT_LAST_RESORT:
+    case EFFECT_SYNCHRONOISE:
+    case EFFECT_BELCH:
+    case EFFECT_SUCKER_PUNCH:
+    case EFFECT_POLTERGEIST:
+    case EFFECT_STEEL_ROLLER:
+        return FALSE;
+    default:
+        return TRUE;
+    }
+}
+
+static bool32 KnowsMove(const struct TrainerMon *mon, u16 move)
+{
+    u32 j;
+    for (j = 0; j < MAX_MON_MOVES; j++)
+        if (mon->moves[j] == move)
+            return TRUE;
+    return FALSE;
+}
+
+// The strongest plain attack the Pokemon can have that it doesn't know:
+// of one of its own types when own, else of any type but those. From its
+// level-up moves and its types' lists (Emerald's TMs and tutors).
+static u16 BestNewAttack(const struct TrainerMon *mon, bool32 own, u32 cap)
+{
+    u16 order[LEARN_ORDER_MAX], best = MOVE_NONE;
+    u32 i, t, n = LearnOrder(mon->species, mon->lvl, order);
+    for (i = 0; i < n + 2 * TYPE_ATTACKS; i++)
+    {
+        u16 move;
+        if (i < n)
+        {
+            move = order[i];
+        }
+        else
+        {
+            t = GetSpeciesType(mon->species, (i - n) / TYPE_ATTACKS);
+            if (t >= NUMBER_OF_MON_TYPES)
+                continue;
+            move = sTypeAttacks[t][(i - n) % TYPE_ATTACKS];
+            if (!AceCanLearn(mon, move))
+                continue;
+        }
+        if (!PlainAttack(move, cap) || KnowsMove(mon, move))
+            continue;
+        if (SpeciesHasType(mon->species, GetMoveType(move)) != own)
+            continue;
+        if (best == MOVE_NONE || GetMovePower(move) > GetMovePower(best))
+            best = move;
+    }
+    return best;
+}
+
+static bool32 IsAttack(enum Move move)
+{
+    return move != MOVE_NONE && GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+}
+
+// Where a new attack goes: a free slot, else its oldest status move while
+// it knows more than one (Pidgeot's Roost, Tailwind and Feather Dance leave
+// it one attack), else when force its weakest attack that is not of its
+// own types nor the gym's (keep).
+static u32 AttackSlot(const struct TrainerMon *mon, enum Type keep, bool32 force)
+{
+    u32 j, slot = MAX_MON_MOVES, status = 0;
+    for (j = 0; j < MAX_MON_MOVES; j++)
+    {
+        if (mon->moves[j] == MOVE_NONE)
+            return j;
+        if (!IsAttack(mon->moves[j]))
+            status++;
+    }
+    for (j = 0; j < MAX_MON_MOVES && status > 1; j++)
+        if (!IsAttack(mon->moves[j]))
+            return j;
+    for (j = 0; j < MAX_MON_MOVES && force; j++)
+    {
+        enum Move m = mon->moves[j];
+        if (!IsAttack(m) || SpeciesHasType(mon->species, GetMoveType(m)) || GetMoveType(m) == keep)
+            continue;
+        if (slot == MAX_MON_MOVES || GetMovePower(m) < GetMovePower(mon->moves[slot]))
+            slot = j;
+    }
+    if (slot == MAX_MON_MOVES && force)
+        for (j = 0; j < MAX_MON_MOVES; j++)
+            if (!IsAttack(mon->moves[j]))
+                return j;
+    return slot;
+}
+
+// Real attacks for a leader's Pokemon from level 20: at least one
+// of its own types and three attacks in all, one status move kept when it
+// has some. Pidgeot, Swanna, Roserade, Lucario, Bastiodon and Carracosta
+// at the eighth gym knew one attack or none from their last four level-up
+// moves. After the type attacks and the answers, which keep their slots.
+#define LEADER_MIN_ATTACKS 3
+
+static void GiveLeaderAttacks(u32 size, enum Type type)
+{
+    u32 i, j, count, tries;
+    for (i = 0; i < size; i++)
+    {
+        struct TrainerMon *mon = &sTrainerParty[i];
+        u32 cap = TypeAttackCap(mon->lvl);
+        bool32 own = FALSE;
+        if (mon->lvl < 20)
+            continue;
+        FillLevelMoves(mon);
+        for (j = 0; j < MAX_MON_MOVES; j++)
+            if (IsAttack(mon->moves[j]) && SpeciesHasType(mon->species, GetMoveType(mon->moves[j])))
+                own = TRUE;
+        if (!own)
+        {
+            u16 move = BestNewAttack(mon, TRUE, cap);
+            u32 slot = AttackSlot(mon, type, TRUE);
+            if (move != MOVE_NONE && slot != MAX_MON_MOVES)
+                mon->moves[slot] = move;
+        }
+        for (tries = 0; tries < MAX_MON_MOVES; tries++)
+        {
+            u16 move;
+            u32 slot;
+            for (count = 0, j = 0; j < MAX_MON_MOVES; j++)
+                if (IsAttack(mon->moves[j]))
+                    count++;
+            if (count >= LEADER_MIN_ATTACKS)
+                break;
+            move = BestNewAttack(mon, TRUE, cap);
+            if (move == MOVE_NONE)
+                move = BestNewAttack(mon, FALSE, cap);
+            slot = AttackSlot(mon, type, FALSE);
+            if (move == MOVE_NONE || slot == MAX_MON_MOVES)
+                break;
+            mon->moves[slot] = move;
+        }
+    }
+}
+
 // The Champion's ace sets in Hardcore runs, two per ace, the
 // run's seed picking one, only from what each can learn at
 // the Champion's level, 57 and up (level-up moves, Emerald's TMs and tutors;
@@ -6348,6 +6515,7 @@ const struct Trainer *Rogue_GetTrainer(u16 trainerId)
         {
             GiveLeaderTypeAttacks(size, leader->type);
             GiveLeaderAnswers(size, leader->type);
+            GiveLeaderAttacks(size, leader->type);
         }
         if (step >= 5)
             HardenBossTeam(size, FALSE, FALSE);
