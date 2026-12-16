@@ -1265,10 +1265,23 @@ Rogue_EventScript_HouseGiftBagFull::
 	release
 	end
 
-@ A free move tutor: relearns forgotten level-up moves.
+@ A free move tutor: relearns forgotten level-up moves, and from the 6th
+@ badge teaches egg moves too, free and as often as asked. The
+@ egg move list is the engine's (MOVE_RELEARNER_EGG_MOVES): the base form's
+@ egg moves the Pokemon doesn't know.
 Rogue_EventScript_MoveRelearner::
 	lock
 	faceplayer
+	specialvar VAR_RESULT, Rogue_EggTutorOpen
+	goto_if_eq VAR_RESULT, FALSE, Rogue_EventScript_RelearnerOnly
+	msgbox Rogue_Text_EggTutorIntro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, Rogue_EventScript_EggTutorChooseMon
+	msgbox Rogue_Text_RelearnerInstead, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, Rogue_EventScript_RelearnerBye
+	goto Rogue_EventScript_RelearnerChooseMon
+	end
+
+Rogue_EventScript_RelearnerOnly::
 	msgbox Rogue_Text_RelearnerIntro, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, Rogue_EventScript_RelearnerBye
 Rogue_EventScript_RelearnerChooseMon::
@@ -1292,6 +1305,27 @@ Rogue_EventScript_RelearnerNothing::
 	goto Rogue_EventScript_RelearnerChooseMon
 	end
 
+Rogue_EventScript_EggTutorChooseMon::
+	msgbox Rogue_Text_EggTutorWhich, MSGBOX_DEFAULT
+	setmoverelearnerstate MOVE_RELEARNER_EGG_MOVES
+	chooseboxmon SELECT_PC_MON_MOVE_RELEARNER
+	waitstate
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, Rogue_EventScript_RelearnerBye
+	special IsSelectedMonEgg
+	goto_if_eq VAR_RESULT, TRUE, Rogue_EventScript_RelearnerBye
+	special Special_HasMoveToRelearn
+	goto_if_eq VAR_RESULT, FALSE, Rogue_EventScript_EggTutorNothing
+	msgbox Rogue_Text_EggTutorTeach, MSGBOX_DEFAULT
+	special TeachMoveRelearnerMove
+	goto_if_eq VAR_RESULT, FALSE, Rogue_EventScript_EggTutorChooseMon
+	goto Rogue_EventScript_RelearnerBye
+	end
+
+Rogue_EventScript_EggTutorNothing::
+	msgbox Rogue_Text_EggTutorNothing, MSGBOX_DEFAULT
+	goto Rogue_EventScript_EggTutorChooseMon
+	end
+
 Rogue_EventScript_RelearnerBye::
 	msgbox Rogue_Text_RelearnerBye, MSGBOX_DEFAULT
 	release
@@ -1300,6 +1334,8 @@ Rogue_EventScript_RelearnerBye::
 Rogue_Text_RelearnerIntro:
 	.string "I'm the MOVE TUTOR. I can remind\n"
 	.string "a POKéMON of a move it forgot.\p"
+	.string "Win six BADGES, and I'll teach\n"
+	.string "EGG MOVES too.\p"
 	.string "No charge for new trainers.\n"
 	.string "Shall I?$"
 
@@ -1316,6 +1352,27 @@ Rogue_Text_RelearnerNothing:
 
 Rogue_Text_RelearnerBye:
 	.string "Come back any time.$"
+
+Rogue_Text_EggTutorIntro:
+	.string "I'm the MOVE TUTOR. With six\n"
+	.string "BADGES, you've earned EGG MOVES.\p"
+	.string "I teach them free of charge.\n"
+	.string "Shall I teach one?$"
+
+Rogue_Text_RelearnerInstead:
+	.string "Then shall I remind a POKéMON\n"
+	.string "of a move it forgot?$"
+
+Rogue_Text_EggTutorWhich:
+	.string "Which POKéMON should learn?\n"
+	.string "Pick one from your party.$"
+
+Rogue_Text_EggTutorTeach:
+	.string "Which EGG MOVE should it learn?$"
+
+Rogue_Text_EggTutorNothing:
+	.string "Hmm, I have no EGG MOVE to teach\n"
+	.string "that POKéMON.$"
 
 @ PROF. BIRCH's aide in the first and fourth gym towns' POKéMON CENTERS,
 @ with a starter the player did not pick (SPARE STARTERS). A full party sends

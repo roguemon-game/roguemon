@@ -312,6 +312,9 @@ static void FillSouthConnection(const struct MapHeader *mapHeader, const struct 
     }
 
     FillConnection(x, y, connectedMapHeader, x2, /*y2*/ 0, width, /*height*/ MAP_OFFSET);
+    Rogue_FixSeamTrunks(&gBackupMapLayout.map[gBackupMapLayout.width * (y - 2) + x],
+                        &gBackupMapLayout.map[gBackupMapLayout.width * (y - 1) + x],
+                        &gBackupMapLayout.map[gBackupMapLayout.width * y + x], width);
 }
 
 static void FillNorthConnection(const struct MapHeader *mapHeader, const struct MapHeader *connectedMapHeader, s32 offset)
@@ -348,6 +351,9 @@ static void FillNorthConnection(const struct MapHeader *mapHeader, const struct 
     }
 
     FillConnection(x, /*y*/ 0, connectedMapHeader, x2, y2, width, /*height*/ MAP_OFFSET);
+    Rogue_FixSeamTrunks(&gBackupMapLayout.map[gBackupMapLayout.width * (MAP_OFFSET - 2) + x],
+                        &gBackupMapLayout.map[gBackupMapLayout.width * (MAP_OFFSET - 1) + x],
+                        &gBackupMapLayout.map[gBackupMapLayout.width * MAP_OFFSET + x], width);
 }
 
 static void FillWestConnection(const struct MapHeader *mapHeader, const struct MapHeader *connectedMapHeader, s32 offset)

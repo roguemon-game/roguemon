@@ -41,6 +41,9 @@ bool32 Rogue_EnsureMapBlocks(u16 mapGroup, u16 mapNum, u32 i);
 bool32 Rogue_TrainerCanTeach(u16 species, u16 move);
 // Called as the engine starts laying out a map: no edge is left for later.
 void Rogue_NewMapLayout(void);
+// Where a north or south edge is copied in: the trunks of the upper map's
+// last row of trees, matched to what the lower map's first row holds.
+void Rogue_FixSeamTrunks(u16 *crowns, u16 *trunks, const u16 *below, s32 width);
 const u16 *Rogue_LayoutBorder(const struct MapLayout *layout, int x, int y);
 bool32 Rogue_GetMapName(u8 *dest, u16 mapSecId);
 // Called when a map loads (field effects such as a lit cave).
@@ -585,6 +588,7 @@ bool32 Rogue_HasFieldMoveBadge(u32 fieldMove);
 bool32 Rogue_IsFieldMoveBadgeWon(u32 fieldMove);
 u32 Rogue_WonGyms(void);
 u32 Rogue_BadgeCount(void);
+u32 Rogue_EggTutorOpen(void);
 
 // --- src/rogue_prize.c: the Game Corner's prize counter and the Mega Stones ---
 bool32 Rogue_IsMegaStone(u16 item);

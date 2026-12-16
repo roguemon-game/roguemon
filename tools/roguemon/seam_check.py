@@ -153,9 +153,47 @@ def seam_pairs(a, b, l):
     return pairs
 
 
+def fix_seam_trunks(maps):
+    """What the game draws at a north or south edge: the upper map's last
+    row of trunks matched to the lower map's first row (Rogue_FixSeamTrunks
+    in src/rogue.c, as the edge is copied in). Changes the blocks in place."""
+    by_i = {m['i']: m for m in maps}
+    crown = lambda t: 0x1D4 <= t <= 0x1D7
+    for a in maps:
+        if a['kind'] == 'cave':
+            continue
+        for l in a['links']:
+            if l['dir'] not in (0, 2):
+                continue
+            b = by_i[l['target']]
+            up, low, off = (a, b, l['offset']) if l['dir'] == 2 else (b, a, -l['offset'])
+            if up['kind'] == 'cave' or low['kind'] == 'cave':
+                continue
+            blocks = up['blocks'] = list(up['blocks'])
+            w, h = up['w'], up['h']
+            for x in range(w):
+                xl = x - off
+                if not 0 <= xl < low['w']:
+                    continue
+                i = (h - 1) * w + x
+                t, c = blocks[i] & 0x3FF, blocks[i - w] & 0x3FF
+                below = crown(low['blocks'][xl] & 0x3FF)
+                if not crown(c):
+                    continue
+                want = t
+                if t in (0x1DC, 0x1DD) and not below:
+                    want = (0x1E4 if c == 0x1D4 else 0x1E6) if t == 0x1DC else (0x1E5 if c == 0x1D5 else 0x1E7)
+                elif t in (0x1E4, 0x1E6) and below:
+                    want = 0x1DC
+                elif t in (0x1E5, 0x1E7) and below:
+                    want = 0x1DD
+                blocks[i] = (blocks[i] & ~0x3FF) | want
+
+
 def check_region(maps):
     """Warnings for every seam of a region: one per run of cut pairs."""
     by_i = {m['i']: m for m in maps}
+    fix_seam_trunks(maps)
     out = []
     for a in maps:
         if a['kind'] == 'cave':

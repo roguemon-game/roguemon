@@ -10,7 +10,7 @@ make -j8
 
 This writes `pokeemerald.gba`, a release build (no debug menus). `make RELEASE=0` builds `pokeemerald-dev.gba` with the expansion's debug menus.
 
-**Matching the release.** The released patches are built with the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) 15.2.rel1 (`arm-none-eabi`). With that toolchain on your `PATH`, building `main` (the v1.2.14-beta source) gives exactly the ROM the v1.2.14-beta patch makes (SHA-1 `cd96225c75b3036bb8d4b7d1ade8a67c5a50ae1b`). Another compiler, such as devkitARM, builds a working ROM with different bytes.
+**Matching the release.** The released patches are built with the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) 15.2.rel1 (`arm-none-eabi`). With that toolchain on your `PATH`, building `main` (the v1.2.15-beta source) gives exactly the ROM the v1.2.15-beta patch makes (SHA-1 `adf30254f1a90ec458a10ab3eb4142b421a56609`). Another compiler, such as devkitARM, builds a working ROM with different bytes.
 
 **Paths with spaces.** `make` breaks when the project or the toolchain sits under a path with a space in it. Keep both under paths without spaces.
 

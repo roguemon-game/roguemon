@@ -811,3 +811,4 @@ gSpecials::
 	def_special Rogue_Run0StopCredits
 	def_special Rogue_Run0NextEndless
 	def_special Rogue_Run0FallenNow
+	def_special Rogue_EggTutorOpen

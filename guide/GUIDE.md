@@ -1,6 +1,6 @@
 # Roguémon Player Guide
 
-Version 1.2.14-beta
+Version 1.2.15-beta
 
 ## What Roguémon is
 
@@ -236,7 +236,7 @@ A legend's level is set when you meet it, from the badges you hold, so it is nev
 - **Gym leaders** come from a pool of 62: Roguémon's own eight leaders, Emerald's gym leaders and Elite Four, FireRed and LeafGreen's gym leaders and Elite Four, and the gym leaders of Johto, Sinnoh and Unova. A run meets at most one of the Striaton brothers (Cilan, Chili, Cress). Each run picks twelve with different types: eight lead gyms and four sit in the Elite Four.
 - **Villain teams:** a region has one, two or three of TEAM AQUA, TEAM MAGMA and TEAM ROCKET. The main team blocks a town on the main road. Clear their hideout under that town and beat their admin to open the way.
 - **A traveler** waits by POKéMON CENTER doors in some towns. Talk to them. On your second meeting they give you a gift.
-- **Houses:** you can enter every house. The first house in each town gives a gift once per run. Look for a Move Tutor, the Name Rater and a Move Deleter too.
+- **Houses:** you can enter every house. The first house in each town gives a gift once per run. Look for a Move Tutor, the Name Rater and a Move Deleter too. The Move Tutor reminds a Pokémon of moves it has forgotten, and from your 6th badge he also teaches egg moves, free and as often as you like.
 
 ## Levels and difficulty
 

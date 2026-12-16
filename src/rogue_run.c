@@ -1778,6 +1778,16 @@ u32 Rogue_BadgeCount(void)
     return n;
 }
 
+#define ROGUE_EGG_TUTOR_BADGES 6
+
+// Script special: TRUE once the run has ROGUE_EGG_TUTOR_BADGES badges, won in
+// any order. The MOVE TUTOR then teaches egg moves too, free and as often as
+// asked.
+u32 Rogue_EggTutorOpen(void)
+{
+    return Rogue_BadgeCount() >= ROGUE_EGG_TUTOR_BADGES;
+}
+
 // TRUE if a badge won lets the player use a field move. Each region rolls
 // which gym's badge gives Cut, Rock Smash, Strength and Surf (gymKey); Flash
 // comes with two badges, Fly with six, Dive with seven and Waterfall with

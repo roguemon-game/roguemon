@@ -4030,6 +4030,42 @@ const struct MapLayout *Rogue_GetMapLayout(u16 mapLayoutId)
 // blocks past the player, and the edge's own blocks lie beyond the edge.
 #define LATE_EDGE_BLOCKS 12
 
+// The trunk row of a tree is drawn for what stands below it: 0x1DC 0x1DD run
+// on into the crown of the next tree, 0x1E4 0x1E5 (0x1E6 0x1E7 at the ends
+// of a line) stand on the ground. A map's last row can't see the next map's
+// first row, so the generator guesses from the neighbour's edge as a whole
+// (HasTreeBelow): where that map has grass instead, a sliver of a crown that
+// isn't there hung over it, and where it has a crown, a crown with no top
+// stood under a flat trunk (seam_check: 'half tree', 'tree cut flat').
+// Both maps are in the buffer once the edge is copied in, so the trunks are
+// matched there, the same from either side of the seam.
+#define SEAM_CROWN(b) ((b) >= 0x1D4 && (b) <= 0x1D7)
+void Rogue_FixSeamTrunks(u16 *crowns, u16 *trunks, const u16 *below, s32 width)
+{
+    s32 i;
+    for (i = 0; i < width; i++)
+    {
+        u16 t = trunks[i] & MAPGRID_METATILE_ID_MASK, c = crowns[i] & MAPGRID_METATILE_ID_MASK, want = t;
+        bool32 crownBelow = SEAM_CROWN(below[i] & MAPGRID_METATILE_ID_MASK);
+        if (!SEAM_CROWN(c))
+            continue;
+        if ((t == 0x1DC || t == 0x1DD) && !crownBelow)
+        {
+            // A left half under 0x1D4 (or 0x1D5 on the right) has a tree beside it.
+            if (t == 0x1DC)
+                want = c == 0x1D4 ? 0x1E4 : 0x1E6;
+            else
+                want = c == 0x1D5 ? 0x1E5 : 0x1E7;
+        }
+        else if ((t == 0x1E4 || t == 0x1E6) && crownBelow)
+            want = 0x1DC;
+        else if ((t == 0x1E5 || t == 0x1E7) && crownBelow)
+            want = 0x1DD;
+        if (want != t)
+            trunks[i] = (trunks[i] & ~MAPGRID_METATILE_ID_MASK) | want;
+    }
+}
+
 void Rogue_NewMapLayout(void)
 {
     sLateEdges = 0;
