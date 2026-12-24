@@ -8,6 +8,7 @@ Every time you start, Professor Birch shows you a land nobody has seen before: t
 
 **[Download the latest release](https://github.com/roguemon-game/roguemon/releases/latest)**: the patch, a README with patching steps, and two player guides as PDFs.
 
+- [Region guide](https://roguemon-game.github.io/roguemon/): type your run code (like GALIDIA-N) to see that region's gyms, full leader teams, wild POKéMON and items, plus every POKéMON and how it evolves
 - [Trailer](https://youtu.be/Mo60_J5mIKs)
 - [Hackdex](https://www.hackdex.app/hack/roguemon)
 - [romhack.ing](https://romhack.ing/database/content/entry/oySUxziUSpa1x8ssvQDuqQ/rogu-mon)
