@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://roguemon-game.github.io/roguemon/sitemap.xml
